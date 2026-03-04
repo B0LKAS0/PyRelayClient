@@ -1,0 +1,6 @@
+pycryptodomex
+requests
+pysocks
+websockets
+dearpygui
+Pillow

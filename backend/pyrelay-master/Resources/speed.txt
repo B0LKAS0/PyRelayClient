@@ -1,0 +1,653 @@
+19	0x0013	Grey Pathway Shadow	1.4
+46	0x002e	OceanFloor	0.85
+58	0x003a	White Floor 1 Fast Walk	1.4
+110	0x006e	Cemetery Stone Path	1.15
+121	0x0079	Grey Pathway	1.4
+128	0x0080	Snow Dark	0.95
+129	0x0081	Snow White	0.95
+184	0x00b8	Ice Slide	1.0
+185	0x00b9	Snow	0.95
+191	0x00bf	Quicksand	0.6
+208	0x00d0	Road	1.25
+222	0x00de	Golden Earth Sand	0.9
+227	0x00e3	Missing Tile	0.9
+390	0x0186	Easter Sinking Chocolate	0.6
+417	0x01a1	OceanFloorHallway	0.85
+3040	0x0be0	Ice Citadel Dark Brick	1.0
+3041	0x0be1	Ice Citadel Large Square TL Corner	1.0
+3042	0x0be2	Ice Citadel Large Square TR Corner	1.0
+3043	0x0be3	Ice Citadel Large Square BL Corner	1.0
+3044	0x0be4	Ice Citadel Large Square BR Corner	1.0
+3045	0x0be5	Ice Citadel Snow Grass	1.0
+3046	0x0be6	Ice Citadel Small Square	1.0
+3047	0x0be7	Ice Citadel Small Square Cracked	1.0
+3048	0x0be8	Ice Citadel Dark Wood	1.0
+3049	0x0be9	Ice Citadel Dark Wood Cracked	1.0
+3050	0x0bea	Ice Citadel Snow	1.0
+3051	0x0beb	Ice Citadel Trippy Brick	1.0
+3052	0x0bec	Ice Citadel Trippy Brick Cracked	1.0
+3053	0x0bed	Ice Citadel Dark Wood Horizontal	1.0
+3054	0x0bee	Ice Citadel Dark Wood Cracked Horizontal	1.0
+3055	0x0bef	Ice Citadel Light Ice	1.0
+3056	0x0bf0	Ice Citadel Cobble	1.0
+3057	0x0bf1	Ice Citadel Dark Cobble	1.0
+3058	0x0bf2	Ice Citadel Dark Ice	0.8
+3059	0x0bf3	Ice Citadel Dark Hardwood	1.0
+3060	0x0bf4	Ice Citadel Dark Slush	1.0
+3061	0x0bf5	Ice Citadel Spike Pit	1.0
+3062	0x0bf6	Ice Citadel Blue top Left Corner	1.0
+3063	0x0bf7	Ice Citadel Blue top Right Corner	1.0
+3064	0x0bf8	Ice Citadel Blue Bottom Left Corner	1.0
+3065	0x0bf9	Ice Citadel Blue Bottom Right Corner	1.0
+3066	0x0bfa	Ice Citadel Carpet Top Left Corner	1.0
+3067	0x0bfb	Ice Citadel Carpet Top	1.0
+3068	0x0bfc	Ice Citadel Carpet Top Right Corner	1.0
+3069	0x0bfd	Ice Citadel Carpet Left Side	1.0
+3070	0x0bfe	Ice Citadel Carpet Center	1.0
+3071	0x0bff	Ice Citadel Carpet Right Side	1.0
+3072	0x0c00	Ice Citadel Carpet Bottom Left Corner	1.0
+3073	0x0c01	Ice Citadel Carpet Bottom	1.0
+3074	0x0c02	Ice Citadel Carpet Bottom Right Corner	1.0
+3075	0x0c03	Ice Citadel Light Ice 2	1.0
+3077	0x0c05	Ice Citadel Dark Hardwood Boss	1.0
+3438	0x0d6e	Grey Circle Slide	1.0
+4048	0x0fd0	Sakura Petals Pile	0.9
+4067	0x0fe3	Sakura Petals Pile Dark	0.9
+4249	0x1099	EH Venom	0.75
+4346	0x10fa	EH NoSpeedReduct Venom	1.0
+4406	0x1136	XN Nexus Speedy	1.4
+4407	0x1137	XN Ice Speedy	1.2
+4413	0x113d	XN Snow Dark	0.95
+4414	0x113e	XN Snow Darkest	0.95
+4970	0x136a	Tear Frost	1.0
+5747	0x1673	Patty Rainbow Road 1	1.2
+5748	0x1674	Patty Rainbow Road 2	1.2
+5749	0x1675	Patty Rainbow Road 3	1.2
+5750	0x1676	Patty Rainbow Road 4	1.2
+5751	0x1677	Patty Rainbow Road Rotated 1	1.2
+5752	0x1678	Patty Rainbow Road Rotated 2	1.2
+5753	0x1679	Patty Rainbow Road Rotated 3	1.2
+5754	0x167a	Patty Rainbow Road Rotated 4	1.2
+6813	0x1a9d	EH UnderPartialFloor Venom	0.75
+8752	0x2230	Spider Dirt Web	0.35
+8864	0x22a0	Ice Bomb Slippery	0.888
+9631	0x259f	TH Honey	0.75
+14781	0x39bd	SNN lWPFS	1.4
+14986	0x3a8a	SNS WPlFs	1.4
+14987	0x3a8b	SNN lWPFs	1.4
+14988	0x3a8c	SNN lWPF2s	1.4
+14989	0x3a8d	SNN WPlFs	1.4
+16393	0x4009	MV Stairs A	0.75
+16394	0x400a	MV Stairs B	0.75
+16426	0x402a	MV Shrine Floor	0.8
+16447	0x403f	MV Shrine Transition N	0.9
+16448	0x4040	MV Shrine Transition NE	0.9
+16449	0x4041	MV Shrine Transition E	0.9
+16450	0x4042	MV Shrine Transition SE	0.9
+16451	0x4043	MV Shrine Transition S	0.9
+16452	0x4044	MV Shrine Transition SW	0.9
+16453	0x4045	MV Shrine Transition W	0.9
+16454	0x4046	MV Shrine Transition NW	0.9
+17154	0x4302	SpecPen Ectoplasm Hor	1.0
+17155	0x4303	SpecPen Ectoplasm Ver	1.0
+17156	0x4304	SpecPen Torture Padded Tile Sm Light	1.0
+17157	0x4305	SpecPen Torture Padded Tile Lg TL Light	1.0
+17158	0x4306	SpecPen Torture Padded Tile Lg TR Light	1.0
+17159	0x4307	SpecPen Brown Brick	1.0
+17160	0x4308	SpecPen Dark Cyan Tile	1.0
+17161	0x4309	SpecPen Diag Brown Brick 1	1.0
+17162	0x430a	SpecPen Dark Cyan Stone Path	1.0
+17163	0x430b	SpecPen Grate	0.7
+17164	0x430c	SpecPen Patterned Tile TL	1.0
+17165	0x430d	SpecPen Patterned Tile TR	1.0
+17166	0x430e	SpecPen Patterned Tile BL	1.0
+17167	0x430f	SpecPen Patterned Tile BR	1.0
+17168	0x4310	SpecPen Dark Cyan Tile SmHor	1.0
+17169	0x4311	SpecPen Dark Cyan Tile SmVer	1.0
+17171	0x4313	SpecPen Torture Padded Tile Lg BR Dark	1.0
+17172	0x4314	SpecPen Gray Tile	1.0
+17173	0x4315	SpecPen Patterned Gray Tile	1.0
+17174	0x4316	SpecPen Patterned Gray Tile Hor	1.0
+17175	0x4317	SpecPen Patterned Gray Tile Ver	1.0
+17176	0x4318	SpecPen Checkered Gray Tile	1.0
+17177	0x4319	SpecPen GardenBranch Mud	1.0
+17178	0x431a	SpecPen Torture Padded Tile Lg BL Light	1.0
+17179	0x431b	SpecPen GardenBranch Muddy Grass	1.0
+17180	0x431c	SpecPen GardenBranch Grass	1.0
+17181	0x431d	SpecPen GardenBranch Stone	1.0
+17182	0x431e	SpecPen Murcian Conveyor	1.0
+17183	0x431f	SpecPen Ectoplasm	1.0
+17184	0x4320	SpecPen Gray Brick A	1.0
+17185	0x4321	SpecPen Smooth Gray Brick	1.0
+17186	0x4322	SpecPen Gray Brick B	1.0
+17187	0x4323	SpecPen Gray Brick Side	1.0
+17188	0x4324	SpecPen Faded Patterned Gray Tile	1.0
+17189	0x4325	SpecPen Weathered Gray Tile	1.0
+17190	0x4326	SpecPen Eroded Gray Tile	1.0
+17191	0x4327	SpecPen Gray Skull Tile TL	1.0
+17192	0x4328	SpecPen Gray Skull Tile TR	1.0
+17193	0x4329	SpecPen Gray Skull Tile BL	1.0
+17194	0x432a	SpecPen Gray Skull Tile BR	1.0
+17195	0x432b	SpecPen Damaged Wood Hor	1.0
+17196	0x432c	SpecPen Damaged Wood Ver	1.0
+17197	0x432d	SpecPen Wood Hor	1.0
+17198	0x432e	SpecPen Wood Ver	1.0
+17199	0x432f	SpecPen Damaged Wood Diag	1.0
+17200	0x4330	SpecPen Wood Diag	1.0
+17201	0x4331	SpecPen Wood Log	1.0
+17202	0x4332	SpecPen Light Brown Brick	1.0
+17203	0x4333	SpecPen Diag Light Brown Brick 1	1.0
+17205	0x4335	SpecPen Admin Wood Border N	1.0
+17206	0x4336	SpecPen Admin Wood Border E	1.0
+17207	0x4337	SpecPen Admin Wood Border S	1.0
+17208	0x4338	SpecPen Admin Wood Border W	1.0
+17209	0x4339	SpecPen Soap Tile	1.0
+17211	0x433b	SpecPen Diag Brown Brick 4	1.0
+17212	0x433c	SpecPen Diag Light Brown Brick 2	1.0
+17213	0x433d	SpecPen Diag Light Brown Brick 3	1.0
+17214	0x433e	SpecPen Diag Light Brown Brick 4	1.0
+17215	0x433f	SpecPen TSO 2 1	1.0
+17216	0x4340	SpecPen Torture Stone	1.0
+17217	0x4341	SpecPen Light Torture Stone	1.0
+17218	0x4342	SpecPen Diag Brown Brick 2	1.0
+17219	0x4343	SpecPen Diag Brown Brick 3	1.0
+17220	0x4344	SpecPen TSO 2 2	1.0
+17221	0x4345	SpecPen TSO 2 3	1.0
+17222	0x4346	SpecPen TSO 2 4	1.0
+17223	0x4347	SpecPen TSO 3 1	1.0
+17224	0x4348	SpecPen TSO 3 2	1.0
+17225	0x4349	SpecPen TSO 3 3	1.0
+17226	0x434a	SpecPen TSO 3 4	1.0
+17227	0x434b	SpecPen TSO 4 1	1.0
+17228	0x434c	SpecPen TSO 4 2	1.0
+17229	0x434d	SpecPen TSO 4 3	1.0
+17230	0x434e	SpecPen TSO 4 4	1.0
+17231	0x434f	SpecPen TSO 5 1	1.0
+17232	0x4350	SpecPen TSO 5 2	1.0
+17233	0x4351	SpecPen TSO 5 3	1.0
+17234	0x4352	SpecPen TSO 5 4	1.0
+17235	0x4353	SpecPen TSO 6 1	1.0
+17236	0x4354	SpecPen TSO 6 2	1.0
+17237	0x4355	SpecPen TSO 6 3	1.0
+17238	0x4356	SpecPen TSO 6 4	1.0
+17239	0x4357	SpecPen TSO 7 1	1.0
+17240	0x4358	SpecPen TSO 7 2	1.0
+17241	0x4359	SpecPen TSO 7 3	1.0
+17242	0x435a	SpecPen TSO 7 4	1.0
+17243	0x435b	SpecPen TSOL 1 1	1.0
+17244	0x435c	SpecPen TSOL 1 2	1.0
+17245	0x435d	SpecPen TSOL 1 3	1.0
+17246	0x435e	SpecPen TSOL 1 4	1.0
+17247	0x435f	SpecPen TSOL 2 1	1.0
+17248	0x4360	SpecPen TSOL 2 2	1.0
+17249	0x4361	SpecPen TSOL 2 3	1.0
+17250	0x4362	SpecPen TSOL 2 4	1.0
+17251	0x4363	SpecPen TSOL 3 1	1.0
+17252	0x4364	SpecPen TSOL 3 2	1.0
+17253	0x4365	SpecPen TSOL 3 3	1.0
+17254	0x4366	SpecPen TSOL 3 4	1.0
+17255	0x4367	SpecPen TSOL 4 1	1.0
+17256	0x4368	SpecPen TSOL 4 2	1.0
+17257	0x4369	SpecPen TSOL 4 3	1.0
+17258	0x436a	SpecPen TSOL 4 4	1.0
+17259	0x436b	SpecPen TSOL 5 1	1.0
+17260	0x436c	SpecPen TSOL 5 2	1.0
+17261	0x436d	SpecPen TSOL 5 3	1.0
+17262	0x436e	SpecPen TSOL 5 4	1.0
+17263	0x436f	SpecPen TSOL 6 1	1.0
+17264	0x4370	SpecPen TSOL 6 2	1.0
+17265	0x4371	SpecPen TSOL 6 3	1.0
+17266	0x4372	SpecPen TSOL 6 4	1.0
+17267	0x4373	SpecPen TSOL 7 1	1.0
+17268	0x4374	SpecPen TSOL 7 2	1.0
+17269	0x4375	SpecPen TSOL 7 3	1.0
+17270	0x4376	SpecPen TSOL 7 4	1.0
+17271	0x4377	SpecPen TSO 1 1	1.0
+17272	0x4378	SpecPen TSO 1 2	1.0
+17273	0x4379	SpecPen TSO 1 3	1.0
+17274	0x437a	SpecPen TSO 1 4	1.0
+17277	0x437d	SpecPen Torture Padded Tile Lg BR Light	1.0
+17278	0x437e	SpecPen Torture Padded Tile Sm Dark	1.0
+17279	0x437f	SpecPen Torture Padded Tile Lg TL Dark	1.0
+17280	0x4380	SpecPen Torture Padded Tile Lg TR Dark	1.0
+17281	0x4381	SpecPen Torture Padded Tile Lg BL Dark	1.0
+17282	0x4382	SpecPen TSO 8 1	1.0
+17283	0x4383	SpecPen TSO 8 2	1.0
+17284	0x4384	SpecPen TSO 8 3	1.0
+17285	0x4385	SpecPen TSO 8 4	1.0
+17286	0x4386	SpecPen TSOL 8 1	1.0
+17287	0x4387	SpecPen TSOL 8 2	1.0
+17288	0x4388	SpecPen TSOL 8 3	1.0
+17289	0x4389	SpecPen TSOL 8 4	1.0
+17290	0x438a	SpecPen TSO 9 1	1.0
+17291	0x438b	SpecPen TSO 9 2	1.0
+17292	0x438c	SpecPen TSO 9 3	1.0
+17293	0x438d	SpecPen TSO 9 4	1.0
+17294	0x438e	SpecPen TSOL 9 1	1.0
+17295	0x438f	SpecPen TSOL 9 2	1.0
+17296	0x4390	SpecPen TSOL 9 3	1.0
+17297	0x4391	SpecPen TSOL 9 4	1.0
+17298	0x4392	SpecPen Admin Wood	1.0
+17299	0x4393	SpecPen Admin Carpet	1.0
+17300	0x4394	SpecPen Admin Wood Border TR	1.0
+17301	0x4395	SpecPen Admin Wood Border BR	1.0
+17302	0x4396	SpecPen Admin Wood Border BL	1.0
+17303	0x4397	SpecPen Admin Wood Border TL	1.0
+17307	0x439b	SpecPen Courtyard Stone TL	1.0
+17308	0x439c	SpecPen Courtyard Stone TR	1.0
+17309	0x439d	SpecPen Courtyard Stone BL	1.0
+17310	0x439e	SpecPen Courtyard Stone BR	1.0
+17311	0x439f	SpecPen Courtyard Cobblestone	1.0
+17312	0x43a0	SpecPen Courtyard Gravel	1.0
+17313	0x43a1	SpecPen Courtyard Dirt	1.0
+17314	0x43a2	SpecPen Courtyard Grassy Dirt	1.0
+17315	0x43a3	SpecPen Courtyard Edge L	1.0
+17316	0x43a4	SpecPen Courtyard Edge U	1.0
+17317	0x43a5	SpecPen Courtyard Edge R	1.0
+17318	0x43a6	SpecPen Courtyard Edge D	1.0
+17319	0x43a7	SpecPen Courtyard Edge BL	1.0
+17320	0x43a8	SpecPen Courtyard Edge TL	1.0
+17321	0x43a9	SpecPen Courtyard Edge TR	1.0
+17322	0x43aa	SpecPen Courtyard Edge BR	1.0
+17323	0x43ab	SpecPen Courtyard Cobble BL TL	1.0
+17324	0x43ac	SpecPen Courtyard Cobble BL TR	1.0
+17325	0x43ad	SpecPen Courtyard Cobble BL BL	1.0
+17326	0x43ae	SpecPen Courtyard Cobble BL BR	1.0
+17327	0x43af	SpecPen Courtyard Cobble BR TL	1.0
+17328	0x43b0	SpecPen Courtyard Cobble BR TR	1.0
+17329	0x43b1	SpecPen Courtyard Cobble BR BL	1.0
+17330	0x43b2	SpecPen Courtyard Cobble BR BR	1.0
+17331	0x43b3	SpecPen Courtyard Cobble TL TL	1.0
+17332	0x43b4	SpecPen Courtyard Cobble TL TR	1.0
+17333	0x43b5	SpecPen Courtyard Cobble TL BL	1.0
+17334	0x43b6	SpecPen Courtyard Cobble TL BR	1.0
+17335	0x43b7	SpecPen Courtyard Cobble TR TL	1.0
+17336	0x43b8	SpecPen Courtyard Cobble TR TR	1.0
+17337	0x43b9	SpecPen Courtyard Cobble TR BL	1.0
+17338	0x43ba	SpecPen Courtyard Cobble TR BR	1.0
+17339	0x43bb	SpecPen Courtyard Cobble L TL	1.0
+17340	0x43bc	SpecPen Courtyard Cobble L TR	1.0
+17341	0x43bd	SpecPen Courtyard Cobble L BL	1.0
+17342	0x43be	SpecPen Courtyard Cobble L BR	1.0
+17343	0x43bf	SpecPen Courtyard Cobble R TL	1.0
+17344	0x43c0	SpecPen Courtyard Cobble R TR	1.0
+17345	0x43c1	SpecPen Courtyard Cobble R BL	1.0
+17346	0x43c2	SpecPen Courtyard Cobble R BR	1.0
+17347	0x43c3	SpecPen CellBranch Tile	1.0
+17348	0x43c4	SpecPen GardenBranch Tile	1.0
+17349	0x43c5	SpecPen TortureBranch Tile	1.0
+17350	0x43c6	SpecPen AdminBranch Tile	1.0
+17351	0x43c7	SpecPen Torture Table Tile	1.0
+17352	0x43c8	SpecPen Admin Table Tile	1.0
+17353	0x43c9	SpecPen GardenBranch Stone NoSpawn	1.0
+17354	0x43ca	SpecPen GardenBranch Mausoleum Tile 1	1.0
+17355	0x43cb	SpecPen GardenBranch Mausoleum Tile 2	1.0
+17356	0x43cc	SpecPen GardenBranch Dirt Border N	1.0
+17357	0x43cd	SpecPen GardenBranch Dirt Border W	1.0
+17358	0x43ce	SpecPen GardenBranch Dirt Border S	1.0
+17359	0x43cf	SpecPen GardenBranch Dirt Border E	1.0
+17360	0x43d0	SpecPen GardenBranch Dirt Border NE	1.0
+17361	0x43d1	SpecPen GardenBranch Dirt Border NW	1.0
+17362	0x43d2	SpecPen GardenBranch Dirt Border SW	1.0
+17363	0x43d3	SpecPen GardenBranch Dirt Border SE	1.0
+17364	0x43d4	SpecPen GardenBranch DB 3Side N	1.0
+17365	0x43d5	SpecPen GardenBranch DB 3Side E	1.0
+17366	0x43d6	SpecPen GardenBranch DB 3Side S	1.0
+17367	0x43d7	SpecPen GardenBranch DB 3Side W	1.0
+17368	0x43d8	SpecPen GardenBranch Dirt Border NESW	1.0
+17369	0x43d9	SpecPen GardenBranch Chain SmLight Ver	0.85
+17370	0x43da	SpecPen GardenBranch Chain LgLight Ver	0.85
+17371	0x43db	SpecPen GardenBranch Chain SmDark Ver	0.85
+17372	0x43dc	SpecPen GardenBranch Chain LgDark Ver	0.85
+17377	0x43e1	SpecPen GardenBranch Chain SmLight Hor	0.85
+17378	0x43e2	SpecPen GardenBranch Chain LgLight Hor	0.85
+17379	0x43e3	SpecPen GardenBranch Chain SmDark Hor	0.85
+17380	0x43e4	SpecPen GardenBranch Chain LgDark Hor	0.85
+17385	0x43e9	SpecPen GardenBranch Chain Base Sm N	1.0
+17386	0x43ea	SpecPen GardenBranch Chain Base Sm E	1.0
+17387	0x43eb	SpecPen GardenBranch Chain Base Sm S	1.0
+17388	0x43ec	SpecPen GardenBranch Chain Base Sm W	1.0
+17389	0x43ed	SpecPen GardenBranch Chain Base Lg N	1.0
+17390	0x43ee	SpecPen GardenBranch Chain Base Lg E	1.0
+17391	0x43ef	SpecPen GardenBranch Chain Base Lg S	1.0
+17392	0x43f0	SpecPen GardenBranch Chain Base Lg W	1.0
+17393	0x43f1	SpecPen GardenBranch Shed Tile SmHor	1.0
+17394	0x43f2	SpecPen GardenBranch Shed Tile SmVer	1.0
+17395	0x43f3	SpecPen GardenBranch Shed Tile LgHor	1.0
+17396	0x43f4	SpecPen Admin Wood Fast	1.2
+17397	0x43f5	SpecPen Admin Carpet Fast	1.2
+17398	0x43f6	SpecPen Admin Wood Slow	0.75
+17399	0x43f7	SpecPen Admin Carpet Slow	0.75
+17400	0x43f8	SpecPen Courtyard Cobble U TL	1.0
+17401	0x43f9	SpecPen Courtyard Cobble U TR	1.0
+17402	0x43fa	SpecPen Courtyard Cobble U BL	1.0
+17403	0x43fb	SpecPen Courtyard Cobble U BR	1.0
+17404	0x43fc	SpecPen Courtyard Cobble D TL	1.0
+17405	0x43fd	SpecPen Courtyard Cobble D TR	1.0
+17406	0x43fe	SpecPen Courtyard Cobble D BL	1.0
+17407	0x43ff	SpecPen Courtyard Cobble D BR	1.0
+17408	0x4400	SpecPen Admin Wood Side 1	1.0
+17409	0x4401	SpecPen Admin Wood Side 2	1.0
+17796	0x4584	SulfW fullstone1	1.0
+17797	0x4585	SulfW splitstone1	1.0
+17798	0x4586	SulfW splitstone2	1.0
+17799	0x4587	SulfW splitstone3	1.0
+17801	0x4589	SulfW broketone1	1.0
+17802	0x458a	SulfW broketone2	1.0
+17805	0x458d	SulfW fullstonealt1	1.0
+17806	0x458e	SulfW splitstonealt1	1.0
+17808	0x4590	SulfW splitstonealt3	1.0
+17810	0x4592	SulfW broketonealt1	1.0
+17811	0x4593	SulfW broketonealt2	1.0
+17812	0x4594	SulfW reedground1	1.0
+17813	0x4595	SulfW reedground2	1.0
+17814	0x4596	SulfW reedground3	1.0
+17815	0x4597	SulfW reedground4	1.0
+17816	0x4598	SulfW mud1	1.0
+17817	0x4599	SulfW mud2	1.0
+17818	0x459a	SulfW mud3	1.0
+17819	0x459b	SulfW mud4	1.0
+17820	0x459c	SulfW reedgroundalt1	1.0
+17821	0x459d	SulfW reedgroundalt2	1.0
+17822	0x459e	SulfW reedgroundalt3	1.0
+17823	0x459f	SulfW reedgroundalt4	1.0
+17824	0x45a0	SulfW mudalt1	1.0
+17825	0x45a1	SulfW mudalt2	1.0
+17826	0x45a2	SulfW mudalt3	1.0
+17827	0x45a3	SulfW mudalt4	1.0
+17829	0x45a5	SulfW RandomMud1	0.9
+17830	0x45a6	SulfW RandomMudAlt1	0.9
+18451	0x4813	AN BrRo2	1.2
+18453	0x4815	AN RG Rug	1.4
+18456	0x4818	AN WdT Spd	1.4
+18463	0x481f	HN RG Rug	1.4
+18469	0x4825	HN BrRo2	1.2
+18470	0x4826	HN BrRo2 dk	1.2
+18478	0x482e	HN WFP	1.2
+18486	0x4836	HN BrRo2 li	1.2
+18503	0x4847	AN WdTL Spd	1.4
+25320	0x62e8	Crawling Spider Dirt Web	0.35
+25593	0x63f9	Junkyard Snow Ground	0.95
+25595	0x63fb	Junkyard Snow Dark	0.95
+25669	0x6445	KSW Steam Vent Active	0.7
+25722	0x647a	KSW Steel Grate Uncovered	0.8
+25750	0x6496	KSW Boss Steam Vent Active	0.7
+25767	0x64a7	Ancient City Dirt Rock	1.25
+25768	0x64a8	Ancient City Cobble	1.25
+25775	0x64af	Ancient City Fancy Cobble	1.25
+26000	0x6590	Road Risen Hell	1.25
+26001	0x6591	Road Runic Tundra	1.25
+26002	0x6592	Road Carboniferous	1.25
+26003	0x6593	Road Low Desert	1.25
+26004	0x6594	Road Deep Sea	1.25
+26005	0x6595	Road Shipwreck Cove	1.25
+26006	0x6596	Road Sprite Forest	1.25
+26007	0x6597	Road Floral Escape	1.25
+26008	0x6598	Road Low Forest	1.25
+26009	0x6599	Road Sanguine Forest	1.25
+26010	0x659a	Road Dead Church	1.25
+26011	0x659b	Road Dead Church Red	1.25
+26012	0x659c	Road Dead Church Light	1.25
+26013	0x659d	Road Haunted Hallows	1.25
+26014	0x659e	Road Undead Forest	1.25
+26016	0x65a0	Road Shore	1.25
+26017	0x65a1	Road Coral Reef	1.25
+28902	0x70e6	Ancient Ruins Quicksand	0.7
+29295	0x726f	Shatters Treasure Siding	0.8
+29296	0x7270	Shatters Treasure Floor	0.7
+29298	0x7272	Shatters Treasure Floor Blank	0.8
+29794	0x7462	Light Cobblestone Speedy	1.4
+29795	0x7463	Wood Panel Floor Speedy	1.4
+35203	0x8983	EH UnderBossPartialFloor Venom	1.0
+35204	0x8984	EH Plague Venom	0.75
+35205	0x8985	EH UnderPartialFloor Plague Venom	0.75
+35206	0x8986	EH UnderBossPartialFloor Plague Venom	1.0
+37652	0x9314	DN CSq 3	1.4
+37653	0x9315	DN CSq 4	1.4
+37656	0x9318	DN CSq 2 d	1.4
+37657	0x9319	DN CSq 3 d	1.4
+37660	0x931c	DN CRg 1	1.4
+37661	0x931d	DN CRg 2	1.4
+37662	0x931e	DN Br	1.4
+37663	0x931f	DN Br vt	1.4
+37664	0x9320	DN Br edcr	1.4
+37665	0x9321	DN Br ed	1.4
+37666	0x9322	DN Br ed vt	1.4
+37667	0x9323	DN Br ed Ir	1.4
+37668	0x9324	DN Br ed Ir vt	1.4
+37670	0x9326	DN Sq 2	1.4
+37671	0x9327	DN Sq 3	1.4
+37676	0x932c	DN Sq 3 dk	1.4
+37677	0x932d	DN Sq 4 dk	1.4
+37679	0x932f	DN HRg 1	1.4
+37680	0x9330	DN HRg 2	1.4
+37683	0x9333	DN HSq 3	1.4
+37684	0x9334	DN HSq 4	1.4
+37688	0x9338	DN HSq 3 d	1.4
+37689	0x9339	DN HSq 4 d	1.4
+37691	0x933b	DN Br Rd dk	1.4
+37692	0x933c	DN Br Rd	1.4
+37693	0x933d	DN C Pt 00	1.4
+37694	0x933e	DN C Pt 10	1.4
+37695	0x933f	DN C Pt 01	1.4
+37696	0x9340	DN C Pt 11	1.4
+37697	0x9341	DN C Pt cr 00	1.4
+37698	0x9342	DN C Pt cr 10	1.4
+37699	0x9343	DN C Pt cr 01	1.4
+37700	0x9344	DN C Pt cr 11	1.4
+37701	0x9345	DN C Pt2 00	1.4
+37702	0x9346	DN C Pt2 10	1.4
+37703	0x9347	DN C Pt2 01	1.4
+37704	0x9348	DN C Pt2 11	1.4
+37705	0x9349	DN C Pt2 cr 00	1.4
+37706	0x934a	DN C Pt2 cr 10	1.4
+37707	0x934b	DN C Pt2 cr 01	1.4
+37708	0x934c	DN C Pt2 cr 11	1.4
+37709	0x934d	DN Pt 00	1.4
+37710	0x934e	DN Pt 10	1.4
+37711	0x934f	DN Pt 01	1.4
+37712	0x9350	DN Pt 11	1.4
+37713	0x9351	DN Pt cr 00	1.4
+37714	0x9352	DN Pt cr 10	1.4
+37715	0x9353	DN Pt cr 01	1.4
+37716	0x9354	DN Pt cr 11	1.4
+37717	0x9355	DN Pt2 00	1.4
+37718	0x9356	DN Pt2 10	1.4
+37719	0x9357	DN Pt2 01	1.4
+37720	0x9358	DN Pt2 11	1.4
+37721	0x9359	DN Pt2 cr 00	1.4
+37722	0x935a	DN Pt2 cr 10	1.4
+37723	0x935b	DN Pt2 cr 01	1.4
+37724	0x935c	DN Pt2 cr 11	1.4
+37725	0x935d	DN H Pt 00	1.4
+37726	0x935e	DN H Pt 10	1.4
+37727	0x935f	DN H Pt 01	1.4
+37728	0x9360	DN H Pt 11	1.4
+37729	0x9361	DN H Pt cr 00	1.4
+37730	0x9362	DN H Pt cr 10	1.4
+37731	0x9363	DN H Pt cr 01	1.4
+37732	0x9364	DN H Pt cr 11	1.4
+37733	0x9365	DN H Pt2 00	1.4
+37734	0x9366	DN H Pt2 10	1.4
+37735	0x9367	DN H Pt2 01	1.4
+37736	0x9368	DN H Pt2 11	1.4
+37737	0x9369	DN H Pt2 cr 00	1.4
+37738	0x936a	DN H Pt2 cr 10	1.4
+37739	0x936b	DN H Pt2 cr 01	1.4
+37740	0x936c	DN H Pt2 cr 11	1.4
+37741	0x936d	DN H Pt 00 dk	1.4
+37742	0x936e	DN H Pt 10 dk	1.4
+37743	0x936f	DN H Pt 01 dk	1.4
+37744	0x9370	DN H Pt 11 dk	1.4
+37745	0x9371	DN H Pt cr 00 dk	1.4
+37746	0x9372	DN H Pt cr 10 dk	1.4
+37747	0x9373	DN H Pt cr 01 dk	1.4
+37748	0x9374	DN H Pt cr 11 dk	1.4
+37749	0x9375	DN H Pt2 00 dk	1.4
+37750	0x9376	DN H Pt2 10 dk	1.4
+37751	0x9377	DN H Pt2 01 dk	1.4
+37752	0x9378	DN H Pt2 11 dk	1.4
+37753	0x9379	DN H Pt2 cr 00 dk	1.4
+37754	0x937a	DN H Pt2 cr 10 dk	1.4
+37755	0x937b	DN H Pt2 cr 01 dk	1.4
+37756	0x937c	DN H Pt2 cr 11 dk	1.4
+37765	0x9385	DN SwVd	0.8
+43742	0xaade	Ice Slide Dark	1.0
+43744	0xaae0	Ice Slide Dark Safe	1.0
+45112	0xb038	LH Ice Tile	1.0
+45271	0xb0d7	DWD King Carpet Stair L	0.8
+45272	0xb0d8	DWD King Carpet Stair M	0.8
+45273	0xb0d9	DWD King Carpet Stair R	0.8
+45275	0xb0db	DWD King Wood Stair	0.8
+45433	0xb179	LOD Icey Ice	1.0
+45434	0xb17a	LOD Ashes	0.65
+52227	0xcc03	IntN Fl Gr TL	1.5
+52228	0xcc04	IntN Fl Gr TR	1.5
+52229	0xcc05	IntN Fl Gr BL	1.5
+52230	0xcc06	IntN Fl Gr BR	1.5
+52399	0xccaf	IntN Sq 2xspd	1.5
+52400	0xccb0	IntN Sq Sd 2xspd	1.5
+54784	0xd600	NB Gr	1.6
+54790	0xd606	NB Mbr Stn	1.8
+54791	0xd607	NB Pv Rd	1.8
+54792	0xd608	NB Pv Rd ed cr	1.8
+54793	0xd609	NB Pv Rd ed	1.8
+54794	0xd60a	NB Pv Rd ed cr vt	1.8
+54795	0xd60b	NB Pv Rd Ms	1.8
+54796	0xd60c	NB Pv Rd Ms ed cr	1.8
+54797	0xd60d	NB Pv Rd Ms ed	1.8
+54798	0xd60e	NB Pv Rd Ms ed cr vt	1.8
+54799	0xd60f	NB Br Rd	2.0
+54803	0xd613	NB Rug 1	1.8
+54804	0xd614	NB Rug 2	1.8
+54805	0xd615	NB Rug 3	1.8
+54806	0xd616	NB Rug 4	1.8
+54807	0xd617	NB Rug 5	1.8
+54808	0xd618	NB Rug 6	1.8
+54809	0xd619	NB Rug 7	1.8
+54810	0xd61a	NB Br Rd 2	2.0
+54811	0xd61b	NB Br Rd 3	2.0
+54813	0xd61d	NB Br Rd nms	2.0
+54814	0xd61e	NB BS St Fl	1.8
+54815	0xd61f	NB BS St Fl bl	1.8
+54816	0xd620	NB BS Dt	1.8
+54819	0xd623	NB BS Rug 1	1.8
+54820	0xd624	NB BS Rug 2	1.8
+54821	0xd625	NB BS Wd Fl	1.8
+54822	0xd626	NB BS Wd Fl ed cr	1.8
+54823	0xd627	NB BS Wd Fl ed	1.8
+54824	0xd628	NB BS Wd Fl ed cr vt	1.8
+54825	0xd629	NB Rug 8	1.8
+54827	0xd62b	NB Br Rd 4 L	2.0
+54828	0xd62c	NB Br Rd 4 R	2.0
+54829	0xd62d	NB Br Rd 5 L	2.0
+54830	0xd62e	NB Br Rd 5 R	2.0
+54831	0xd62f	NB Br Rd 4 L nms	2.0
+54832	0xd630	NB Br Rd 4 R nms	2.0
+54833	0xd631	NB Br Rd 5 L nms	2.0
+54834	0xd632	NB Br Rd 5 R nms	2.0
+54835	0xd633	NB Br Rd 6 L	2.0
+54836	0xd634	NB Br Rd 6 R	2.0
+54837	0xd635	NB Br Rd 7 L	2.0
+54838	0xd636	NB Br Rd 7 R	2.0
+54839	0xd637	NB Br Rd 6 L nms	2.0
+54840	0xd638	NB Br Rd 6 R nms	2.0
+54841	0xd639	NB Br Rd 7 L nms	2.0
+54842	0xd63a	NB Br Rd 7 R nms	2.0
+54843	0xd63b	NB Cf Fl	1.0
+54844	0xd63c	NB Cf Sq	1.0
+54845	0xd63d	NB Cf Rct	1.0
+54846	0xd63e	NB Cf Rct vrt	1.0
+54847	0xd63f	NB Cf Stn 1	1.0
+54848	0xd640	NB Cf Stn 2	1.0
+54849	0xd641	NB Cf Stn 3	1.0
+54850	0xd642	NB Cf Stn Str	1.0
+54851	0xd643	NB Rug 9	1.8
+54852	0xd644	NB Rug 10	1.8
+54853	0xd645	NB Cbl	2.0
+54854	0xd646	NB Slb St	2.0
+54855	0xd647	NB Cf Fl 2	1.8
+54856	0xd648	NB Cf Fl 2 sq	1.8
+54857	0xd649	NB Wd Fl	1.8
+54858	0xd64a	NB Wd Fl ed cr	1.8
+54859	0xd64b	NB Wd Fl ed	1.8
+54860	0xd64c	NB Wd Fl ed cr vt	1.8
+54861	0xd64d	NB Cbl Ms	2.0
+54862	0xd64e	NB Gb Dn Chk 1	1.8
+54863	0xd64f	NB Gb Dn Chk 2	1.8
+54864	0xd650	NB Gb Dn Chk 3	1.8
+54865	0xd651	NB Gb Dn Chk 4	1.8
+54866	0xd652	NB Gb Dn Chk 5	1.8
+54867	0xd653	NB Gb Dn Chk 6	1.8
+54868	0xd654	NB Gb Dn Chk 7	1.8
+54869	0xd655	NB CC Wd Fl	1.8
+54870	0xd656	NB CC Wd Fl sq	1.8
+54871	0xd657	NB Bl Rf E ed Slb St	2.0
+54872	0xd658	NB Bl Rf E tp Br Rd nms	2.0
+54873	0xd659	NB Bl Rf E NB Cbl	2.0
+54874	0xd65a	NB Bl Rf E ed Br Rd nms	2.0
+54875	0xd65b	NB Rd Rf S ed Gr	2.0
+54876	0xd65c	NB Rd Rf W tp Cbl Ms	2.0
+54877	0xd65d	NB Rd Rf E NB Cbl	2.0
+54878	0xd65e	NB Rd Rf E ed Br Rd nms	2.0
+54879	0xd65f	NB Rd Rf W tp Br Rd nms	2.0
+54880	0xd660	NB Rd Rf E Br Rd nms	2.0
+54881	0xd661	NB Rd Rf W ed Gr Ptw	2.0
+54882	0xd662	NB Rd Rf W tp Gr Ptw	2.0
+54883	0xd663	NB Bl Rf W ed Slb St	2.0
+54884	0xd664	NB Bl Rf W tp Slb St	2.0
+54885	0xd665	NB Bl Rf E tp Slb St	2.0
+54886	0xd666	NB Bl Rf E Slb St	2.0
+54887	0xd667	NB Rd Rf S Cbl Ms	2.0
+54888	0xd668	NB Rd Rf W ed Slb St	2.0
+54889	0xd669	NB Rd Rf W tp Slb St	2.0
+54890	0xd66a	NB Rd Rf E tp Slb St	2.0
+54891	0xd66b	NB Rd Rf E Slb St	2.0
+54892	0xd66c	NB Rd Rf E ed Slb St	2.0
+54893	0xd66d	NB Rd Rf S ed Wd Fl	2.0
+54894	0xd66e	NB Rd Rf S ed Br Rd 4 R	2.0
+54895	0xd66f	NB Rd Rf S ed Gr Ptw	2.0
+54896	0xd670	NB Rd Rf S ed Br Rd 5 L	2.0
+54897	0xd671	NB Rd Rf S ed Br Rd 5 R	2.0
+54898	0xd672	NB Rd Rf S ed Cbl Ms	2.0
+54899	0xd673	NB Rd Rf W ed Br Rd 4 R	2.0
+54900	0xd674	NB Bl Rf S NB Pv Rd Ms	2.0
+54901	0xd675	NB Rd Rf S tp Gr	2.0
+54902	0xd676	NB Rd Rf S Wd Fl	2.0
+54903	0xd677	NB Rd Rf S Br Rd 4 R	2.0
+54904	0xd678	NB Rd Rf S Br Rd 4 L	2.0
+54905	0xd679	NB Rd Rf S Gr	2.0
+54906	0xd67a	NB Rd Rf N Gr	2.0
+54907	0xd67b	NB Rd Rf N Br Rd 4 L	2.0
+54908	0xd67c	NB Bl Rf S ed Pv Rd	2.0
+54909	0xd67d	NB Rd Rf N tp Gr	2.0
+54910	0xd67e	NB Rd Rf N tp Br Rd 4 L	2.0
+54911	0xd67f	NB Rd Rf S tp Wd Fl	2.0
+54912	0xd680	NB Rd Rf S tp Br Rd 4 R	2.0
+54913	0xd681	NB Rd Rf S tp Gr Ptw	2.0
+54914	0xd682	NB Rd Rf S tp Br Rd 4 L	2.0
+54915	0xd683	NB Bl Rf S Gr	2.0
+54916	0xd684	NB Bl Rf S Pv Rd	2.0
+54917	0xd685	NB Rd Rf N Wd Fl	2.0
+54918	0xd686	NB Rd Rf N Br Rd 4 R	2.0
+54919	0xd687	NB Rd Rf N Gr Ptw	2.0
+54920	0xd688	NB Bl Rf S ed NB Pv Rd Ms	2.0
+54921	0xd689	NB Rd Rf N tp Wd Fl	2.0
+54922	0xd68a	NB Rd Rf N tp Br Rd 4 R	2.0
+54923	0xd68b	NB Rd Rf N ed Br Rd 4 L	2.0
+54924	0xd68c	NB Rd Rf N ed Gr	2.0
+54925	0xd68d	NB Rd Rf N ed Br Rd 4 R	2.0
+54926	0xd68e	NB Rd Rf N ed Wd Fl	2.0
+54927	0xd68f	NB Bl Rf S tp NB Pv Rd Ms	2.0
+54928	0xd690	NB Bl Rf S tp Pv Rd	2.0
+54929	0xd691	NB Bl Rf N NB Pv Rd Ms	2.0
+54930	0xd692	NB Bl Rf N ed NB Pv Rd Ms	2.0
+54931	0xd693	NB Bl Rf S tp Gr	2.0
+54932	0xd694	NB Bl Rf N tp Pv Rd	2.0
+54933	0xd695	NB Bl Rf N tp Gr	2.0
+54934	0xd696	NB Bl Rf N ed Pv Rd	2.0
+54935	0xd697	NB Bl Rf N ed Gr	2.0
+54936	0xd698	NB Bl Rf N Pv Rd	2.0
+54937	0xd699	NB Bl Rf N Gr	2.0
+54938	0xd69a	NB BS Sq 1	1.8
+54939	0xd69b	NB BS Sq 2	1.8

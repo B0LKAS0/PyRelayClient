@@ -1,0 +1,232 @@
+23	0x0017	Black Water Light
+112	0x0070	Lava
+114	0x0072	Water
+115	0x0073	Shallow Water
+122	0x007a	Pool
+130	0x0082	Lab Bad Vat No Slow
+131	0x0083	Lab Good Vat No Slow
+135	0x0087	GhostWater Slows
+149	0x0095	Retro Water
+152	0x0098	Candy Water
+167	0x00a7	Lab Good Vat Rug
+168	0x00a8	Liquid Evil
+169	0x00a9	Lab Bad Vat Rug
+177	0x00b1	Tropical Water Deep
+178	0x00b2	Tropical Water Mid
+179	0x00b3	Tropical Water Surf
+188	0x00bc	Dark Water
+201	0x00c9	Dark Water Flowing
+216	0x00d8	WhirlPool Start Lf
+217	0x00d9	WhirlPool Start Up
+218	0x00da	WhirlPool Start Dn
+223	0x00df	Red Earth Water
+235	0x00eb	WhirlPool Up
+236	0x00ec	WhirlPool Dn
+244	0x00f4	Lava Blend
+250	0x00fa	GhostWater
+251	0x00fb	WhirlPool Rt
+252	0x00fc	WhirlPool Lf
+286	0x011e	Red Earth Water Deep
+287	0x011f	Evil Water
+290	0x0122	Water Slow Move
+299	0x012b	Puke Water
+346	0x015a	Hot Lava
+347	0x015b	Pure Evil
+350	0x015e	PC Water
+361	0x0169	PC Dark Water
+387	0x0183	PC Bright Water
+389	0x0185	Easter Damaging Chocolate
+398	0x018e	Setpiece PC Water
+399	0x018f	Setpiece PC Dark Water
+429	0x01ad	Valentines Healing Armored Chocolate
+496	0x01f0	Blood Water
+501	0x01f5	Dark Water Walkable
+1311	0x051f	ST Evil Water
+2132	0x0854	Magic Woods Water
+2135	0x0857	Magic Woods Boss Water
+2136	0x0858	Enchanted Fountain Water
+2137	0x0859	Enchanted Fountain Water Center
+4051	0x0fd3	Onsen Water
+4055	0x0fd7	Onsen Water Test
+4057	0x0fd9	Onsen Water Dark
+4058	0x0fda	Onsen Water 2
+4074	0x0fea	Onsen Water Steam Top 1
+4075	0x0feb	Onsen Water Steam Top 2
+4076	0x0fec	Onsen Water 2 Steam Top 1
+4077	0x0fed	Onsen Water 2 Steam Top 2
+4078	0x0fee	Onsen Water Dark Steam Top 1
+4079	0x0fef	Onsen Water Dark Steam Top 2
+4299	0x10cb	HTT Lab Vat Transition 1
+4300	0x10cc	HTT Lab Vat Transition 2
+4410	0x113a	XN ICLight
+4411	0x113b	XN ICDark
+4415	0x113f	XN Shallow Water
+6819	0x1aa3	Water Special
+6824	0x1aa8	EH BlendPriorityChange Venom
+8236	0x202c	Ohorde Poison
+8368	0x20b0	Infernal Forge Set Piece 2988
+8870	0x22a6	NMR Woodland Puke Water
+9627	0x259b	DS Sludge Tile
+9628	0x259c	DS Sludge Tile N
+9629	0x259d	DS Sludge Tile E
+9630	0x259e	DS Sludge Tile W
+9633	0x25a1	DS Sludge Tile S
+9643	0x25ab	DS Sludge Tile M
+9644	0x25ac	DS Sludge Tile Clean
+14345	0x3809	SN Rv
+14348	0x380c	SN S W
+14349	0x380d	SN S W Dk
+14356	0x3814	SN S W Dk D
+14453	0x3875	SN Rv NEge
+14454	0x3876	SN Rv NEge L
+14483	0x3893	SNS Rv
+14486	0x3896	SNS S W
+14487	0x3897	SNS S W Dk
+14494	0x389e	SNS S W Dk D
+14591	0x38ff	SNS Rv NEge
+14592	0x3900	SNS Rv NEge L
+14605	0x390d	SNS Pl
+14622	0x391e	SNS s S W
+14623	0x391f	SNS s S W Dk
+14624	0x3920	SNS s S W Dk D
+14632	0x3928	SNS s Pl
+14649	0x3939	SNN Rv
+14652	0x393c	SNN S W
+14653	0x393d	SNN S W Dk
+14660	0x3944	SNN S W Dk D
+14757	0x39a5	SNN Rv NEge
+14758	0x39a6	SNN Rv NEge L
+14771	0x39b3	SNN Pl
+14788	0x39c4	SNN lPl
+14796	0x39cc	SNN lsSW
+14798	0x39ce	SNN s Pl
+14800	0x39d0	SNN Pl d
+14812	0x39dc	SNN lPl2
+14829	0x39ed	SNR Rv
+14832	0x39f0	SNR S W
+14833	0x39f1	SNR S W Dk
+14840	0x39f8	SNR S W Dk D
+14937	0x3a59	SNR Rv NEge
+14938	0x3a5a	SNR Rv NEge L
+14951	0x3a67	SNR Pl
+14968	0x3a78	SNR s S W
+14969	0x3a79	SNR s S W Dk
+14970	0x3a7a	SNR s S W Dk D
+14978	0x3a82	SNR s Pl
+15616	0x3d00	tD Square Ether
+15617	0x3d01	tD Cronus Ether
+15825	0x3dd1	IntN Fl Gry TL
+15826	0x3dd2	IntN Fl Gry TR
+15827	0x3dd3	IntN Fl Gry BL
+15828	0x3dd4	IntN Fl Gry BR
+16430	0x402e	MV Onsen Water
+16446	0x403e	MV Flowing River Transition 4
+16459	0x404b	Realm Fishing Water Normal
+16460	0x404c	Realm Fishing Water Deep
+16469	0x4055	Realm Fishing Water Shallow
+16470	0x4056	Realm Fishing Water Carp Emperor
+17170	0x4312	SpecPen EotQ Void Liquid
+17794	0x4582	SulfW Acidwater1
+17795	0x4583	SulfW Acidwater2
+17803	0x458b	SulfW Acidwateralt1
+17804	0x458c	SulfSW Acidwateralt2
+17835	0x45ab	SulfW Acidwater3
+17836	0x45ac	SulfW Acidwateralt3
+17838	0x45ae	SulfW Acidwater3 ROOMS ONLY
+17839	0x45af	SulfW Acidwater3 BOSS ONLY
+17858	0x45c2	SulfW Acidwater3 Rock Covered
+17859	0x45c3	SulfW Acidwater3 Horiz Covered
+17860	0x45c4	SulfW Acidwater3 Verti Covered
+18447	0x480f	AN Rv
+18448	0x4810	AN FoWt
+18454	0x4816	HN BlWt
+18487	0x4837	HN Rv
+18492	0x483c	HN WH Pl G
+18493	0x483d	HN WH Pl C
+20794	0x513a	MV Onsen Water's Edge 1
+20795	0x513b	MV Onsen Water's Edge 2
+20796	0x513c	MV Onsen Water's Edge 3
+20797	0x513d	MV Onsen Water's Edge 4
+20798	0x513e	MV Still Water
+20799	0x513f	MV Water Field
+22713	0x58b9	Low Ocean Water
+25148	0x623c	HTT Lab Vat Green
+25351	0x6307	Woodland Water
+25596	0x63fc	Junkyard Oil Slick
+25642	0x642a	Crystal Cave Shallow Water
+25643	0x642b	Crystal Cave Deep Water
+25644	0x642c	Crystal Lava
+25783	0x64b7	Deep Sea Puddle TM
+25784	0x64b8	Deep Sea Puddle LM
+25785	0x64b9	Deep Sea Puddle BM
+25786	0x64ba	Deep Sea Puddle RM
+25788	0x64bc	Deep Sea Puddle TL
+25789	0x64bd	Deep Sea Puddle TR
+25790	0x64be	Deep Sea Puddle BL
+25791	0x64bf	Deep Sea Puddle BR
+25807	0x64cf	Shoreline Water
+25827	0x64e3	Floral Escape Dark Water
+25956	0x6564	Risen Hell Lava
+25979	0x657b	Shipwreck Cove Grass Water
+27015	0x6987	Eden Day 1056 Liquid Ice
+27016	0x6988	Eden Day 1057 Liquid Fire
+27017	0x6989	Eden Day 1058 Liquid Nature
+27018	0x698a	Eden Day 1059 Liquid Magic
+27019	0x698b	Eden Day 1060 Liquid Darkness
+27020	0x698c	Eden Day 1061 Liquid Light
+29917	0x74dd	Shatters Pure Evil
+29986	0x7522	HTT Lab Vat Blue
+29987	0x7523	HTT Lab Vat Green Covered
+31111	0x7987	Eden Night 1056 Liquid Ice
+31112	0x7988	Eden Night 1057 Liquid Fire
+31113	0x7989	Eden Night 1058 Liquid Nature
+31114	0x798a	Eden Night 1059 Liquid Magic
+31115	0x798b	Eden Night 1060 Liquid Darkness
+31116	0x798c	Eden Night 1061 Liquid Light
+37632	0x9300	DN CW
+37633	0x9301	DN CW d
+37634	0x9302	DN CW t25
+37635	0x9303	DN CW dt50
+37636	0x9304	DN CW Nwk
+37637	0x9305	DN CW d Nwk
+37638	0x9306	DN CW t25 Nwk
+37639	0x9307	DN CW dt50 Nwk
+37645	0x930d	DN HW
+37646	0x930e	DN HW d
+37757	0x937d	DN CW Ins
+37767	0x9387	DN HW Ins
+37768	0x9388	DN HW d Ins
+43787	0xab0b	Japanese Pond
+43788	0xab0c	Japanese Pond Dark
+43798	0xab16	Japanese Pond 2
+43799	0xab17	Japanese Pond 2 Dark
+44046	0xac0e	Exposed Code
+45061	0xb005	Abyss Lava
+45111	0xb037	LH Water Tile
+45130	0xb04a	LH Void Pure Evil Deep
+45131	0xb04b	LH Void Pure Evil Depths
+45191	0xb087	Abyss Lava Clean
+45192	0xb088	Abyss Lava Blend
+45194	0xb08a	Abyss Lava Path
+45203	0xb093	DWD Water
+45204	0xb094	DWD Dark Water
+45208	0xb098	LH Void Landmark N
+45209	0xb099	LH Void Landmark E
+45210	0xb09a	LH Void Landmark S
+45211	0xb09b	LH Void Landmark W
+45212	0xb09c	LH Void Landmark C
+45213	0xb09d	LH Void Landmark Stop
+45306	0xb0fa	DWD Water Clean
+45429	0xb175	LOD Water
+45430	0xb176	LOD Mud
+45431	0xb177	LOD Really Hot Water
+45485	0xb1ad	Pyyr Lava
+45681	0xb271	GC Worm Goop
+45682	0xb272	GC Mushroom Water
+45719	0xb297	AI Forax Water
+45720	0xb298	AI Forax Water Dark
+46011	0xb3bb	Infested Water
+54789	0xd605	NB Wt
+54818	0xd622	NB BS Wt
+54826	0xd62a	NB Wt Dk
+64779	0xfd0b	Realm Fishing Water

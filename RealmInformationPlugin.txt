@@ -1,0 +1,147 @@
+from PluginManager import plugin, hook
+from Networking.PacketHelper import createPacket
+from Constants import GameIds
+from Constants.StatTypes import nameOf
+
+@plugin(active=True)
+class EnterRealmWalkCenterPlugin:
+    def __init__(self):
+        self.realm_portal = None
+        self.should_enter_realm = False
+        self.walking_to_portal_area = False
+        self.walking_to_center = False
+        self.center_pos = None
+        self.portal_area_pos = None
+        self.sequence_started = False  # Track if we've started the sequence
+        print("[EnterRealmWalkCenterPlugin] Loaded - will automatically enter realm and walk to center when connected to nexus")
+
+    def _get_stat_name(self, stat_type):
+        """Get readable name for a stat type"""
+        return nameOf(stat_type)
+
+    @hook("mapInfo")
+    def onMapInfo(self, client, packet):
+        # Check if we just connected to the nexus
+        if hasattr(client, 'gameId') and client.gameId == GameIds.nexus and not self.sequence_started:
+            # We just entered the nexus, start the sequence
+            self.should_enter_realm = True
+            self.walking_to_portal_area = True
+            self.sequence_started = True
+            
+            # Check if we have position data yet
+            if hasattr(client, 'pos') and client.pos:
+                # Portal area is 23 units north (negative Y) from current position
+                from Data.WorldPosData import WorldPosData
+                self.portal_area_pos = WorldPosData()
+                self.portal_area_pos.x = client.pos.x  # Same X position
+                self.portal_area_pos.y = client.pos.y - 23  # 23 units north (negative Y)
+                
+                print(f"[EnterRealmWalkCenterPlugin] Connected to nexus at ({client.pos.x:.1f}, {client.pos.y:.1f}) - walking 23 units north to portal area ({self.portal_area_pos.x:.1f}, {self.portal_area_pos.y:.1f})")
+            else:
+                # Position not available yet, will calculate in ping hook
+                print("[EnterRealmWalkCenterPlugin] Connected to nexus - waiting for position data to calculate portal area (23 units north)")
+        
+        # Reset portal reference when entering new map
+        self.realm_portal = None
+
+    @hook("update")
+    def onUpdate(self, client, packet):
+        if self.walking_to_portal_area or self.should_enter_realm:
+            # Look for realm portals (objectType 1810)
+            for obj in packet.newObjs:
+                if obj.objectType == 1810:  # Realm portal
+                    # Store all realm portals found
+                    if not hasattr(self, 'found_portals'):
+                        self.found_portals = []
+                    self.found_portals.append(obj)
+                    
+                    # Print detailed information about the portal
+                    print(f"[EnterRealmWalkCenterPlugin] ===== REALM PORTAL FOUND =====")
+                    print(f"  ObjectId: {obj.status.objectId}")
+                    print(f"  ObjectType: {obj.objectType} (Realm Portal)")
+                    print(f"  Position: ({obj.status.pos.x:.1f}, {obj.status.pos.y:.1f})")
+                    
+                    # Print all stats
+                    if obj.status.stats:
+                        print(f"  Stats ({len(obj.status.stats)} total):")
+                        for stat in obj.status.stats:
+                            stat_name = self._get_stat_name(stat.statType)
+                            if stat.isStringStat():
+                                print(f"    {stat_name} (Type {stat.statType}): '{stat.strStatValue}'")
+                            else:
+                                print(f"    {stat_name} (Type {stat.statType}): {stat.statValue}")
+                    else:
+                        print("  Stats: None")
+                    print(f"[EnterRealmWalkCenterPlugin] ===============================")
+
+    @hook("ping")
+    def onPing(self, client, packet):
+        # If we're walking to portal area but haven't calculated position yet
+        if self.walking_to_portal_area and not self.portal_area_pos and hasattr(client, 'pos') and client.pos:
+            # Calculate portal area position now that we have client position
+            from Data.WorldPosData import WorldPosData
+            self.portal_area_pos = WorldPosData()
+            self.portal_area_pos.x = client.pos.x  # Same X position
+            self.portal_area_pos.y = client.pos.y - 23  # 23 units north (negative Y)
+            
+            print(f"[EnterRealmWalkCenterPlugin] Got position data - walking 23 units north from ({client.pos.x:.1f}, {client.pos.y:.1f}) to portal area ({self.portal_area_pos.x:.1f}, {self.portal_area_pos.y:.1f})")
+        
+        if self.walking_to_portal_area and hasattr(client, 'pos') and client.pos and self.portal_area_pos:
+            # First, walk to the portal area
+            distance_to_portal_area = client.pos.dist(self.portal_area_pos)
+            if distance_to_portal_area > 2.0:  # Not in portal area yet
+                client.nextPos = [self.portal_area_pos]
+                print(f"[EnterRealmWalkCenterPlugin] Walking to portal area, distance: {distance_to_portal_area}")
+            else:
+                # Reached portal area, stop walking and display all found portals
+                self.walking_to_portal_area = False
+                print("[EnterRealmWalkCenterPlugin] Reached portal area!")
+                
+                # Display all found realm portals
+                if hasattr(self, 'found_portals') and self.found_portals:
+                    print(f"[EnterRealmWalkCenterPlugin] Found {len(self.found_portals)} realm portal(s):")
+                    for i, portal in enumerate(self.found_portals):
+                        print(f"  Portal {i+1}: ObjectId={portal.status.objectId}, Type={portal.objectType}, Pos=({portal.status.pos.x:.1f}, {portal.status.pos.y:.1f})")
+                else:
+                    print("[EnterRealmWalkCenterPlugin] No realm portals found yet - waiting for update packets...")
+                
+                # Stop the sequence here for now
+                self.should_enter_realm = False
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                    @hook("enemyShoot")
+    def onEnemyShoot(self, packet):
+        enemyShootAck = PacketHelper.createPacket("ENEMYSHOOTACK")
+        enemyShootAck.time = self.lastFrameTime
+        enemyShootAck.numEnemies = 1  # Single enemy shot
+        self.send(enemyShootAck)
+
+    @hook("aoe")
+    def onAoe(self, packet):
+        aoeAck = PacketHelper.createPacket("AOEACK")
+        aoeAck.time = self.lastFrameTime
+        self.send(aoeAck)

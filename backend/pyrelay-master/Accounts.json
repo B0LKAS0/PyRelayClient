@@ -1,0 +1,27 @@
+[
+	{
+		"alias": "0",
+		"guid": "niwusu@denipl.net",
+		"password": "OryxJackpot1!",
+		"server": "USSouth3"
+	},
+	{
+		"alias": "1",
+		"guid": "",
+		"secret": "",
+		"server": "EUEast"
+	},
+	{
+		"alias": "2",
+		"guid": "",
+		"password": "",
+		"server": "USSouth3",
+		"proxy": {
+			"host": "138.226.88.200",
+			"port": 7888,
+			"type": 5,
+			"username": "",
+			"password": ""
+		}
+	}
+]

@@ -1,0 +1,356 @@
+0	0x0000	Black Water
+61	0x003d	Cemetery Stone Path No Walk
+77	0x004d	Cemetery Grass Blue
+111	0x006f	Cemetery Grass No Walk
+123	0x007b	Deep Pool
+140	0x008c	Ice no Walk
+146	0x0092	Tunnel Hole M
+147	0x0093	Tunnel Ground M
+155	0x009b	Candy Grass Dark
+159	0x009f	Candy Grass Dark 2
+170	0x00aa	Lab Floor Power Nowalk
+183	0x00b7	Lab Floor NO WALK
+192	0x00c0	Wood Square
+254	0x00fe	Space
+255	0x00ff	Empty
+298	0x012a	Group Floor Immovable Object
+305	0x0131	pD Wall Blend
+332	0x014c	shtrs Maze Floor 1
+334	0x014e	shtrs Pure Evil
+419	0x01a3	Snowball Rolling OOB
+497	0x01f1	tD Diagonal TL Ground
+498	0x01f2	tD Diagonal TR Ground
+499	0x01f3	tD Diagonal BL Ground
+500	0x01f4	tD Diagonal BR Ground
+1305	0x0519	SpiderDirt Unwalkable
+1306	0x051a	Spider Dirt Hole Unwalkable
+1679	0x068f	HUDL Nowalk T
+1680	0x0690	HUDL Nowalk S
+1681	0x0691	HUDL Nowalk C
+1685	0x0695	HUDL Nowalk CR
+2133	0x0855	Magic Woods Dirt Unwalkable
+2139	0x085b	Magic Woods Dirt Wall
+3327	0x0cff	SHNoWalkTile
+3328	0x0d00	FC Lava
+3433	0x0d69	Black Water Frozen
+4090	0x0ffa	Black Steam Top 1 No Walk
+4301	0x10cd	Shatters Pure Evil Unwalkable
+4302	0x10ce	EH Unwalkable Venom
+4408	0x1138	XN Dark Wood NoWalk
+4409	0x1139	XN Snow NoWalk
+4416	0x1140	XN Deep Water
+5755	0x167b	Patty Grass 3 No Walk
+6817	0x1aa1	EH Secret Floor
+9620	0x2594	lod Golden Sand
+14467	0x3883	SN BlTp
+15750	0x3d86	Tavern Wood NW 0
+15751	0x3d87	Tavern Wood NW 1
+15752	0x3d88	Tavern Wood NW 2
+15753	0x3d89	Tavern Wood NW 3
+15754	0x3d8a	Tavern Wood NW 4
+15755	0x3d8b	Tavern Wood NW 5
+15756	0x3d8c	Tavern Wood NW 6
+15757	0x3d8d	Tavern Wood NW 7
+15758	0x3d8e	Tavern Wood NW 8
+15759	0x3d8f	Tavern Wood NW 9
+15760	0x3d90	Tavern Wood NW 10
+15761	0x3d91	Tavern Wood NW 11
+15762	0x3d92	Tavern Wood NW 12
+15763	0x3d93	Tavern Wood NW 13
+15764	0x3d94	Tavern Wood NW 14
+15765	0x3d95	Tavern Wood NW 15
+15766	0x3d96	Tavern Wood NW 16
+15767	0x3d97	Tavern Wood NW 17
+15768	0x3d98	Tavern Wood NW 18
+15769	0x3d99	Tavern Wood NW 19
+15770	0x3d9a	Tavern Wood NW 20
+15771	0x3d9b	Tavern Wood NW 21
+15772	0x3d9c	Tavern Wood NW 22
+15773	0x3d9d	Tavern Wood NW 23
+15774	0x3d9e	Tavern Wood NW 24
+15775	0x3d9f	Tavern Wood NW 25
+15776	0x3da0	Tavern Wood NW 26
+15777	0x3da1	Tavern Wood NW 27
+15778	0x3da2	Tavern Wood NW 28
+15779	0x3da3	Tavern Wood NW 29
+15780	0x3da4	Tavern Wood NW 30
+15781	0x3da5	Tavern Wood NW 31
+15782	0x3da6	Tavern Wood NW 32
+15783	0x3da7	Tavern Wood NW 33
+15784	0x3da8	Tavern Wood NW 34
+15785	0x3da9	Tavern Wood NW 35
+15786	0x3daa	Tavern Wood NW 36
+15787	0x3dab	Tavern Wood NW 37
+15788	0x3dac	Tavern Wood NW 38
+15789	0x3dad	Tavern Wood NW 39
+15790	0x3dae	Tavern Wood NW 40
+15791	0x3daf	Tavern Wood NW 41
+15792	0x3db0	Tavern Wood NW 42
+15793	0x3db1	Tavern Wood NW 43
+15794	0x3db2	Tavern Wood NW 44
+15795	0x3db3	Tavern Wood NW 45
+15796	0x3db4	Tavern Wood NW 46
+15797	0x3db5	Tavern Wood NW 47
+15798	0x3db6	Tavern Wood NW 48
+16424	0x4028	MV Blocked Road Fade 1
+16425	0x4029	MV Blocked Road Fade 2
+16427	0x402b	MV No Walk Leafy Ground Manual
+16428	0x402c	MV Flowing River Vertical
+16429	0x402d	MV Shore
+16431	0x402f	MV Shore Corner SW
+16432	0x4030	MV Blocked Road Fade 3
+16433	0x4031	MV Blocked Road Fade 4
+16434	0x4032	MV Shore Corner SE
+16435	0x4033	MV Shore Corner NE
+16436	0x4034	MV Shore Corner NW
+16437	0x4035	MV Shore N
+16438	0x4036	MV Shore E
+16439	0x4037	MV Shore S
+16440	0x4038	MV Shore W
+16441	0x4039	MV Flowing River Transition 2
+16442	0x403a	MV Flowing River Transition 1
+16445	0x403d	MV Flowing River Transition 3
+17204	0x4334	SpecPen Unwalkable Dark Cyan Tile
+17276	0x437c	SpecPen Black NoWalk
+17373	0x43dd	SpecPen GardenBranch Chain SmHalf Ver
+17374	0x43de	SpecPen GardenBranch Chain LgHalf Ver
+17375	0x43df	SpecPen GardenBranch Chain SmQuarter Ver
+17376	0x43e0	SpecPen GardenBranch Chain LgQuarter Ver
+17381	0x43e5	SpecPen GardenBranch Chain SmHalf Hor
+17382	0x43e6	SpecPen GardenBranch Chain LgHalf Hor
+17383	0x43e7	SpecPen GardenBranch Chain SmQuarter Hor
+17384	0x43e8	SpecPen GardenBranch Chain LgQuarter Hor
+18480	0x4830	HN FG Nwk R dk
+18481	0x4831	HN FG Nwk B dk
+18482	0x4832	HN FG Nwk O dk
+18483	0x4833	HN FG Nwk G dk
+18484	0x4834	HN Rk Nwk dk
+18491	0x483b	HN Rk Mst3 Nwk
+19300	0x4b64	tD Void
+19303	0x4b67	tD NoWalk
+20596	0x5074	MV Blocked Road Dark 1
+20597	0x5075	MV Blocked Road Dark 2
+20598	0x5076	MV Blocked Road Dark 3
+20599	0x5077	MV Blocked Road Dark 4
+20743	0x5107	MV Road Lit 1
+20744	0x5108	MV Road Lit 2
+20745	0x5109	MV Road Lit 3
+20746	0x510a	MV Road Lit 4
+20793	0x5139	MV Flowing River Horizontal
+20846	0x516e	MV No Walk Leafy Ground
+22707	0x58b3	Dead Church Banner Top 1
+22708	0x58b4	Dead Church Banner Mid 1
+22709	0x58b5	Dead Church Banner Bottom 1
+22710	0x58b6	Dead Church Banner Top 2
+22711	0x58b7	Dead Church Banner Mid 2
+22712	0x58b8	Dead Church Banner Bottom 2
+25263	0x62af	Gemsbok red rug 0
+25264	0x62b0	Gemsbok red rug 1
+25265	0x62b1	Gemsbok red rug 2
+25266	0x62b2	Gemsbok red rug 3
+25267	0x62b3	Gemsbok red rug 4
+25268	0x62b4	Gemsbok red rug 5
+25269	0x62b5	Gemsbok red rug 6
+25270	0x62b6	Gemsbok red rug 7
+25271	0x62b7	Gemsbok red rug 8
+25272	0x62b8	Gemsbok red rug 9
+25273	0x62b9	Gemsbok red rug 10
+25274	0x62ba	Gemsbok red rug 11
+25275	0x62bb	Gemsbok red rug 12
+25276	0x62bc	Gemsbok blue rug 0
+25277	0x62bd	Gemsbok blue rug 1
+25278	0x62be	Gemsbok blue rug 2
+25279	0x62bf	Gemsbok blue rug 3
+25280	0x62c0	Gemsbok blue rug 4
+25281	0x62c1	Gemsbok blue rug 5
+25282	0x62c2	Gemsbok blue rug 6
+25283	0x62c3	Gemsbok blue rug 7
+25284	0x62c4	Gemsbok blue rug 8
+25285	0x62c5	Gemsbok blue rug 9
+25286	0x62c6	Gemsbok blue rug 10
+25287	0x62c7	Gemsbok blue rug 11
+25316	0x62e4	Gemsbok blue rug 12
+25591	0x63f7	Junkyard Snow
+25592	0x63f8	Junkyard Snow Wall
+25762	0x64a2	KSW Void No Walk
+25781	0x64b5	Deep Sea Craggle
+26139	0x661b	Tavern Rug TL 0
+26140	0x661c	Tavern Rug TL 1
+26141	0x661d	Tavern Rug TL 2
+26142	0x661e	Tavern Rug TL 3
+26143	0x661f	Tavern Rug TL 4
+26144	0x6620	Tavern Rug TL 5
+26145	0x6621	Tavern Rug TL 6
+26146	0x6622	Tavern Rug TL 7
+26147	0x6623	Tavern Rug TL 8
+26148	0x6624	Tavern Rug TL 9
+26149	0x6625	Tavern Rug TL 10
+26150	0x6626	Tavern Rug TL 11
+26152	0x6628	Tavern Rug TL 12
+26153	0x6629	Tavern Rug TL 13
+26154	0x662a	Tavern Rug TL 14
+26155	0x662b	Tavern Rug TL 15
+26156	0x662c	Tavern Rug TL 16
+26157	0x662d	Tavern Rug TL 17
+26158	0x662e	Tavern Rug TL 18
+26159	0x662f	Tavern Rug TL 19
+26160	0x6630	Tavern Rug TL 20
+26161	0x6631	Tavern Rug TL 21
+26162	0x6632	Tavern Rug TL 22
+26163	0x6633	Tavern Rug TL 23
+26164	0x6634	Tavern Rug TL 24
+26165	0x6635	Tavern Rug BL 0
+26166	0x6636	Tavern Rug BL 1
+26167	0x6637	Tavern Rug BL 2
+26168	0x6638	Tavern Rug BL 3
+26169	0x6639	Tavern Rug BL 4
+26170	0x663a	Tavern Rug BL 5
+26171	0x663b	Tavern Rug BL 6
+26172	0x663c	Tavern Rug BL 7
+26173	0x663d	Tavern Rug BL 8
+26174	0x663e	Tavern Rug BL 9
+26175	0x663f	Tavern Rug BL 10
+26176	0x6640	Tavern Rug BL 11
+26177	0x6641	Tavern Rug BL 12
+26178	0x6642	Tavern Rug BL 13
+26179	0x6643	Tavern Rug BL 14
+26180	0x6644	Tavern Rug BL 15
+26181	0x6645	Tavern Rug BL 16
+26182	0x6646	Tavern Rug BL 17
+26183	0x6647	Tavern Rug BL 18
+26184	0x6648	Tavern Rug BL 19
+26185	0x6649	Tavern Rug BL 20
+26186	0x664a	Tavern Rug BL 21
+26187	0x664b	Tavern Rug BL 22
+26188	0x664c	Tavern Rug BL 23
+26189	0x664d	Tavern Rug BL 24
+26190	0x664e	Tavern Rug TR 0
+26191	0x664f	Tavern Rug TR 1
+26192	0x6650	Tavern Rug TR 2
+26193	0x6651	Tavern Rug TR 3
+26194	0x6652	Tavern Rug TR 4
+26195	0x6653	Tavern Rug TR 5
+26196	0x6654	Tavern Rug TR 6
+26197	0x6655	Tavern Rug TR 7
+26198	0x6656	Tavern Rug TR 8
+26199	0x6657	Tavern Rug TR 9
+26200	0x6658	Tavern Rug TR 10
+26201	0x6659	Tavern Rug TR 11
+26202	0x665a	Tavern Rug TR 12
+26203	0x665b	Tavern Rug TR 13
+26204	0x665c	Tavern Rug TR 14
+26205	0x665d	Tavern Rug TR 15
+26206	0x665e	Tavern Rug TR 16
+26207	0x665f	Tavern Rug TR 17
+26208	0x6660	Tavern Rug TR 18
+26209	0x6661	Tavern Rug TR 19
+26210	0x6662	Tavern Rug TR 20
+26211	0x6663	Tavern Rug TR 21
+26212	0x6664	Tavern Rug TR 22
+26213	0x6665	Tavern Rug TR 23
+26214	0x6666	Tavern Rug TR 24
+26215	0x6667	Tavern Rug BR 0
+26216	0x6668	Tavern Rug BR 1
+26217	0x6669	Tavern Rug BR 2
+26218	0x666a	Tavern Rug BR 3
+26219	0x666b	Tavern Rug BR 4
+26220	0x666c	Tavern Rug BR 5
+26221	0x666d	Tavern Rug BR 6
+26222	0x666e	Tavern Rug BR 7
+26223	0x666f	Tavern Rug BR 8
+26224	0x6670	Tavern Rug BR 9
+26225	0x6671	Tavern Rug BR 10
+26226	0x6672	Tavern Rug BR 11
+26227	0x6673	Tavern Rug BR 12
+26228	0x6674	Tavern Rug BR 13
+26229	0x6675	Tavern Rug BR 14
+26230	0x6676	Tavern Rug BR 15
+26231	0x6677	Tavern Rug BR 16
+26232	0x6678	Tavern Rug BR 17
+26233	0x6679	Tavern Rug BR 18
+26234	0x667a	Tavern Rug BR 19
+26235	0x667b	Tavern Rug BR 20
+26236	0x667c	Tavern Rug BR 21
+26237	0x667d	Tavern Rug BR 22
+26238	0x667e	Tavern Rug BR 23
+26239	0x667f	Tavern Rug BR 24
+26240	0x6680	Tavern Checker Dark
+26241	0x6681	Tavern Checker Light
+26242	0x6682	Tavern Corner 1 TL
+26243	0x6683	Tavern Corner 1 TR
+26244	0x6684	Tavern Corner 1 BR
+26245	0x6685	Tavern Corner 1 BL
+26246	0x6686	Tavern Corner 2 TL
+26247	0x6687	Tavern Corner 2 TR
+26248	0x6688	Tavern Corner 2 BR
+26249	0x6689	Tavern Corner 2 BL
+26250	0x668a	Tavern Edge
+26282	0x66aa	Tavern CH
+26283	0x66ab	Tavern CV
+26284	0x66ac	Tavern EHB
+26285	0x66ad	Tavern EVR
+26286	0x66ae	Tavern EHT
+26287	0x66af	Tavern EVL
+26288	0x66b0	Tavern ETR
+26289	0x66b1	Tavern ETL
+26290	0x66b2	Tavern EBR
+26291	0x66b3	Tavern EBL
+29796	0x7464	O3 Cosmic Black NW
+29797	0x7465	O3 Cosmic Faint NW
+29798	0x7466	O3 Cosmic Visible NW
+29799	0x7467	O3 Cosmic Stars NW
+43800	0xab18	O3 Sanctuary Rug Edge L NW
+43801	0xab19	O3 Sanctuary Rug Edge R NW
+43802	0xab1a	O3 Sanctuary Rug Edge U NW
+43803	0xab1b	O3 Sanctuary Rug Edge D NW
+43804	0xab1c	O3 Sanctuary Rug Base NW
+43805	0xab1d	O3 Light Tile NW
+43806	0xab1e	O3 Light Tile Vertical 1 NW
+43807	0xab1f	O3 Light Tile Vertical 2 NW
+43808	0xab20	O3 Light Tile Horizontal 1 NW
+43809	0xab21	O3 Light Tile Horizontal 2 NW
+43810	0xab22	O3 Dark Tile Vertical 4 NW
+43811	0xab23	O3 Dark Tile Vertical 5 NW
+43812	0xab24	O3 Dark Tile Vertical 6 NW
+43814	0xab26	O3 Dark Tile Horizontal 1 NW
+44047	0xac0f	TM NoWalk Server Tile
+45056	0xb000	DWD King Wood NoWalk
+45086	0xb01e	LH Hole Tile
+45087	0xb01f	LH Hole Tile UL
+45088	0xb020	LH Hole Tile U
+45089	0xb021	LH Hole Tile UR
+45090	0xb022	LH Hole Tile L
+45091	0xb023	LH Hole Tile C
+45092	0xb024	LH Hole Tile R
+45094	0xb026	LH Hole Tile BL
+45096	0xb028	LH Hole Tile B
+45097	0xb029	LH Hole Tile BR
+45098	0xb02a	LH Hole Edge Tile UL
+45099	0xb02b	LH Hole Edge Tile U
+45110	0xb036	LH Hall Tile NoWalk
+45122	0xb042	LH Hole Edge Tile L
+45123	0xb043	LH Hole Edge Tile R
+45124	0xb044	LH Hole Edge Tile BL
+45125	0xb045	LH Hole Edge Tile B
+45126	0xb046	LH Hole Edge Tile BR
+45127	0xb047	LH Hole Edge Tile UR
+45269	0xb0d5	DWD King Wood Reflection BL
+45270	0xb0d6	DWD King Wood Reflection B
+45281	0xb0e1	DWD King Wood Reflection BR
+45282	0xb0e2	DWD King Wood Reflection TL
+45283	0xb0e3	DWD King Wood Reflection T
+45284	0xb0e4	DWD King Wood Reflection TR
+45307	0xb0fb	DWD Crystal Wood
+45308	0xb0fc	DWD Vault Tile
+45685	0xb275	AI Malogia Background
+45725	0xb29d	AI Katalund Factory Ground
+45726	0xb29e	AI Katalund Background
+45727	0xb29f	AI Katalund Factory Treadmill Up
+45728	0xb2a0	AI Katalund Factory Treadmill Down
+45729	0xb2a1	AI Katalund Factory Treadmill Left
+45730	0xb2a2	AI Katalund Factory Treadmill Right
+45731	0xb2a3	AI Forax Background
+45732	0xb2a4	AI Untaris Background
+46012	0xb3bc	Infested Water Dark
+52253	0xcc1d	IntN ML Tl 4
+52332	0xcc6c	IntN ML Tl 4 Sd
