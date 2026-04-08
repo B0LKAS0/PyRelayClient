@@ -75,12 +75,15 @@ class ClientManager:
         self.clients = new_clients        
 
     def reconnectIfNeeded(self):
+        """Retry connecting any disconnected client that was previously ready (e.g. after portal DC)."""
         if any(client.active for client in self.clients):
             for client in self.clients:
                 if client.isReady and client.active and not client.isConnected():
-                    #Has client been disconnected for more than 2.5 secs?
-                    if client.lastPacketTime + 2500 < client.getTime():
+                    # Retry after 1s from last packet to avoid hammering on transient drops (e.g. portal)
+                    if client.lastPacketTime + 1000 < client.getTime():
+                        print(f"[{client.alias}] Reconnecting...")
                         client.connect()
+            return False
         else:
             return True
 

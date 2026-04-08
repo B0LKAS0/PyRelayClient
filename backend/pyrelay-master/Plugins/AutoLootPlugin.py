@@ -152,6 +152,10 @@ def _load_items(path: str = OBJECTS_PATH) -> dict:
 # Config
 # ---------------------------------------------------------------------------
 
+# Default blacklist: basic HP/MP potions (2594, 2595) — don't autoloot these.
+_DEFAULT_BLACKLIST = frozenset({2594, 2595})
+
+
 @dataclass
 class LootConfig:
     always_upgrade_ut:   bool = False
@@ -160,7 +164,7 @@ class LootConfig:
     loot_life_mana_pots: bool = True
     loot_stat_pots:      bool = True
     whitelist: set = field(default_factory=set)
-    blacklist: set = field(default_factory=set)
+    blacklist: set = field(default_factory=lambda: set(_DEFAULT_BLACKLIST))
 
 
 # ---------------------------------------------------------------------------
@@ -243,14 +247,8 @@ class AutoLootPlugin:
 
     @staticmethod
     def _dump_bag_stats(oid: int, obj_type: int, stats):
-        print(f"[AutoLoot][DEBUG] Bag oid={oid} type=0x{obj_type:04X} "
-              f"stats ({len(stats)} total):")
-        if not stats:
-            print("  (no stats)")
-            return
-        for stat in stats:
-            sv = getattr(stat, "strStatValue", "")
-            print(f"  statType={stat.statType:3d}  statValue={stat.statValue}  strValue={sv!r}")
+        """No-op; was used for debugging bag stats."""
+        pass
 
     # -----------------------------------------------------------------------
     # Tier helpers
@@ -539,8 +537,6 @@ class AutoLootPlugin:
 
             if contents:
                 self._enqueue_bag(client, bag)
-            else:
-                print(f"[AutoLoot] Bag #{oid} type=0x{obj.objectType:04X} — no contents yet, will retry")
 
         for oid in packet.drops:
             self._bags.pop(oid, None)

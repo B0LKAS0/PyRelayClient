@@ -61,6 +61,45 @@ class PendingActionsPlugin:
             except Exception as e:
                 print("[PendingActions] usePortal failed:", e)
 
+        # Create character (reconnect; CREATE is sent after MAPINFO)
+        create_req = PendingActions.take_pending_create_character()
+        if create_req is not None:
+            try:
+                setattr(client, "needsNewChar", True)
+                setattr(client, "createCharParams", dict(create_req))
+                try:
+                    client.disconnect()
+                except Exception:
+                    pass
+                try:
+                    client.connect()
+                except Exception:
+                    pass
+                print("[PendingActions] Requested CREATE classType={} (reconnecting)".format(create_req.get("classType")))
+            except Exception as e:
+                print("[PendingActions] CREATE request failed:", e)
+
+        # Load existing character (reconnect; LOAD is sent after MAPINFO)
+        load_cid = PendingActions.take_pending_load_character()
+        if load_cid is not None:
+            try:
+                setattr(client, "needsNewChar", False)
+                try:
+                    client.charData.currentCharId = int(load_cid)
+                except Exception:
+                    pass
+                try:
+                    client.disconnect()
+                except Exception:
+                    pass
+                try:
+                    client.connect()
+                except Exception:
+                    pass
+                print("[PendingActions] Requested LOAD charId={} (reconnecting)".format(load_cid))
+            except Exception as e:
+                print("[PendingActions] LOAD request failed:", e)
+
         # Teleport to player
         toid = PendingActions.take_pending_teleport()
         if toid is not None:
@@ -76,15 +115,80 @@ class PendingActionsPlugin:
             except Exception as e:
                 print("[PendingActions] teleport failed:", e)
 
-        # CTRL-warp: directly move client position to the requested world coord
+        # Chat (PLAYERTEXT)
+        chat_text = PendingActions.take_pending_chat()
+        if chat_text is not None and chat_text.strip():
+            try:
+                pkt = createPacket("PLAYERTEXT")
+                pkt.text = chat_text.strip()
+                client.send(pkt)
+            except Exception as e:
+                print("[PendingActions] PLAYERTEXT failed:", e)
+
+        # Request trade (by player name)
+        trade_name = PendingActions.take_pending_request_trade()
+        if trade_name is not None and trade_name.strip():
+            try:
+                pkt = createPacket("REQUESTTRADE")
+                pkt.name = trade_name.strip()
+                client.send(pkt)
+                print("[PendingActions] Sent REQUESTTRADE name='{}'".format(trade_name.strip()))
+            except Exception as e:
+                print("[PendingActions] REQUESTTRADE failed:", e)
+
+        # Shoot toward angle (e.g. left-click on map canvas)
+        shoot_angle = PendingActions.take_pending_shoot_angle()
+        if shoot_angle is not None:
+            try:
+                if client.shoot(shoot_angle):
+                    pass  # shoot sent
+                # else rate-limited or invalid; no need to print
+            except Exception as e:
+                print("[PendingActions] shoot failed:", e)
+
+        # Inv drop (e.g. drag item onto map)
+        drop_slot = PendingActions.take_pending_inv_drop()
+        if drop_slot is not None:
+            try:
+                pd = getattr(client, "playerData", None)
+                inv = getattr(pd, "inv", None) if pd else None
+                if inv is not None and 0 <= drop_slot < len(inv) and inv[drop_slot] != -1:
+                    from Data.SlotObjectData import SlotObjectData
+                    pkt = createPacket("INVDROP")
+                    pkt.slotObject = SlotObjectData(client.objectId, drop_slot, inv[drop_slot])
+                    pkt.unknownByte = -1
+                    client.send(pkt)
+                    print("[PendingActions] Sent INVDROP slot={} type={}".format(drop_slot, inv[drop_slot]))
+            except Exception as e:
+                print("[PendingActions] INVDROP failed:", e)
+
+        # CTRL-warp: teleport toward click, capped at safe radius. No tile/object checks.
         warp = PendingActions.take_pending_warp()
         if warp is not None and client.pos is not None:
             try:
                 from Data.WorldPosData import WorldPosData
-                wx, wy = warp
+                import Plugins.CheatFlags as CheatFlags
+
+                target_x, target_y = warp
+                ox, oy = float(client.pos.x), float(client.pos.y)
+                dx = target_x - ox
+                dy = target_y - oy
+                dist = math.hypot(dx, dy)
+                max_step = CheatFlags.get_value("warp_safe_radius", 1.8)
+                max_step = max(0.25, min(5.0, float(max_step)))
+
+                if dist < 1e-6:
+                    wx, wy = ox, oy
+                elif dist <= max_step:
+                    wx, wy = target_x, target_y
+                else:
+                    scale = max_step / dist
+                    wx = ox + dx * scale
+                    wy = oy + dy * scale
+
                 client.pos = WorldPosData(wx, wy)
                 client.nextPos = []
-                client.records = []
+                client.goto_target = None
                 print("[PendingActions] Warped to ({:.2f}, {:.2f})".format(wx, wy))
             except Exception as e:
                 print("[PendingActions] warp failed:", e)

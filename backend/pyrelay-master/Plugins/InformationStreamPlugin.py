@@ -10,6 +10,11 @@ current_hp = 0
 max_hp = 0
 current_mp = 0
 max_mp = 0
+current_char_ids = []
+current_char_id = -1
+next_char_id = -1
+max_num_chars = -1
+current_char_info_by_id = {}
 
 @plugin(active=True)
 class InformationStreamPlugin:
@@ -23,8 +28,17 @@ class InformationStreamPlugin:
         Use client's own playerData like other plugins do
         """
         global current_player_data, current_guid, current_hp, max_hp, current_mp, max_mp
+        global current_char_ids, current_char_id, next_char_id, max_num_chars
+        global current_char_info_by_id
         
         try:
+            cd = getattr(client, "charData", None)
+            if cd is not None:
+                current_char_ids = list(getattr(cd, "charIds", []) or [])
+                current_char_id = int(getattr(cd, "currentCharId", -1))
+                next_char_id = int(getattr(cd, "nextCharId", -1))
+                max_num_chars = int(getattr(cd, "maxNumChars", -1))
+                current_char_info_by_id = dict(getattr(cd, "charInfoById", {}) or {})
             if client.playerData:
                 current_player_data = client.playerData
                 new_guid = getattr(client, "guid", "") or ""

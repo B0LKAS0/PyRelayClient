@@ -18,6 +18,7 @@ import dearpygui.dearpygui as dpg
 
 from . import sprites
 from . import map_renderer
+from . import item_info
 
 # ── pyrelay module handles ──────────────────────────────────────────────────
 _map_viewer      = None
@@ -27,10 +28,55 @@ _wasd_plugin     = None
 _follow_plugin   = None
 _pending_actions = None
 _vault_state     = None
+_chat_plugin     = None
+
+# ClassType picker (Realm character class object type IDs)
+_CLASS_TYPES = [
+    ("Rogue", 768),
+    ("Archer", 775),
+    ("Wizard", 782),
+    ("Priest", 784),
+    ("Warrior", 797),
+    ("Knight", 798),
+    ("Paladin", 799),
+    ("Assassin", 800),
+    ("Necromancer", 801),
+    ("Huntress", 802),
+    ("Mystic", 803),
+    ("Trickster", 804),
+    ("Sorcerer", 805),
+    ("Ninja", 806),
+    ("Samurai", 785),
+    ("Bard", 814),
+    ("Summoner", 818),
+    ("Kensei", 829),
+]
+
+_BLOCKED_TYPES = set()  # objectType ints loaded from pyrelay Resources/blocked.txt
+
+def _load_blocked_types(blocked_txt_path: str):
+    out = set()
+    try:
+        with open(blocked_txt_path, "r", encoding="utf-8") as f:
+            for raw in f:
+                line = (raw or "").strip()
+                if not line or line.startswith("#"):
+                    continue
+                # blocked.txt is tab-separated:  <type>\t<hex>\t<name>\t<tags...>
+                parts = line.split("\t")
+                if not parts:
+                    continue
+                try:
+                    out.add(int(parts[0]))
+                except Exception:
+                    continue
+    except Exception:
+        return set()
+    return out
 
 
 def _ensure_pyrelay(pyrelay_root: str):
-    global _map_viewer, _cheat_flags, _isp, _wasd_plugin, _follow_plugin, _pending_actions, _vault_state
+    global _map_viewer, _cheat_flags, _isp, _wasd_plugin, _follow_plugin, _pending_actions, _vault_state, _chat_plugin
     if _map_viewer is not None:
         return
     if pyrelay_root not in sys.path:
@@ -70,6 +116,11 @@ def _ensure_pyrelay(pyrelay_root: str):
         _vault_state = m
     except Exception:
         pass
+    try:
+        import Plugins.ChatPlugin as m
+        _chat_plugin = m
+    except Exception:
+        pass
 
 
 # ── layout tags ─────────────────────────────────────────────────────────────
@@ -93,11 +144,15 @@ _map_entry_time      = None     # monotonic when the map last changed
 _objects_tree_cache_hash = None  # hash of current tree data
 _objects_tree_built_once = False # whether tree was built at least once
 
+# Chat log: last rendered line count so we only append new lines
+_last_chat_line_count = 0
+
 # ── frame state ──────────────────────────────────────────────────────────────
 _mouse_wheel_delta = 0.0
 _view_state = {
     "view_offset_x": 0.0,
     "view_offset_y": 0.0,
+    "chat_input_active": False,  # True while user is typing in chat (ignore game inputs)
     "scale":         8.0,
     "auto_follow":   True,
     "last_mouse_x":  0.0,
@@ -105,7 +160,11 @@ _view_state = {
     "dragging":      False,
     "f11_held":      False,
     "tile_outlines": True,
+    "inv_drag_slot": None,  # int or None — slot index being dragged for inv-drop
+    "tooltip_item_id":   None,  # item_id for which tooltip is (or was) shown
+    "tooltip_hide_count": 0,    # frames without hover before hiding tooltip
 }
+_TOOLTIP_HIDE_DELAY_FRAMES = 15  # keep tooltip visible this many frames after leaving slot (reduces flicker)
 _snapshot        = {}
 _canvas_size     = [800, 600]
 _minimap_size    = [220, 220]
@@ -125,11 +184,15 @@ _KEYBINDS_DEFAULTS = {
     "debug_panel":    dpg.mvKey_F6,
     "object_panel":   dpg.mvKey_F7,
     "nexus":          dpg.mvKey_R,   # Nexus / ESCAPE
+    "fire":           dpg.mvMouseButton_Left,  # Click on map canvas to shoot toward cursor
 }
 _KEYBINDS = dict(_KEYBINDS_DEFAULTS)
 _KEYBIND_LISTENING = None   # action_id when waiting for key
 _KEYBIND_PREV_DOWN = set()
 _KEY_DISPLAY = {
+    dpg.mvMouseButton_Left:   "Left Click",
+    dpg.mvMouseButton_Right:  "Right Click",
+    dpg.mvMouseButton_Middle: "Middle Click",
     dpg.mvKey_Spacebar: "Space",
     dpg.mvKey_Escape:   "Esc",
     dpg.mvKey_Return:   "Enter",
@@ -157,8 +220,9 @@ for _letter_attr in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
     _k = getattr(dpg, f"mvKey_{_letter_attr}")
     _KEY_DISPLAY[_k] = _letter_attr
 
-# Scannable keys for keybind capture (letters + extras above)
+# Scannable keys for keybind capture (letters + extras above; mouse buttons for "fire")
 _SCANNABLE_KEYS = list(_KEY_DISPLAY.keys())
+_MOUSE_BUTTONS = (dpg.mvMouseButton_Left, dpg.mvMouseButton_Right, dpg.mvMouseButton_Middle)
 
 def _key_display(key):
     return _KEY_DISPLAY.get(key, f"Key{key}")
@@ -249,6 +313,9 @@ def _read_state():
         "player_stats": None, "inventory": None, "equipment": None,
         "cheats": {}, "portal_in_range": None,
         "vault": None, "vault_potions": None, "vault_gift": None,
+        "char_ids": [], "current_char_id": -1, "next_char_id": -1, "max_num_chars": -1,
+        "blocked_tiles": set(),
+        "wall_tiles": set(),
     }
     if _map_viewer is not None:
         try:
@@ -259,9 +326,31 @@ def _read_state():
                 s["players"] = [dict(p, objectId=oid) for oid, p in st.players.items()]
                 s["portals"] = [dict(p) for p in st.portals.values()]
                 s["objects"] = [dict(o, objectId=oid) for oid, o in st.objects.items()]
+                s["object_type_groups"] = getattr(st, "object_type_groups", {})
+                s["object_type_names"] = getattr(st, "object_type_names", {})
                 s["my_pos"]  = dict(st.my_pos) if st.my_pos else None
                 s["map_size"] = dict(st.map_size)
                 s["map_name"] = st.map_name or ""
+                # Tiles that contain a blocking object (OccupySquare) from blocked.txt
+                if _BLOCKED_TYPES and s["objects"]:
+                    bt = set()
+                    wt = set()
+                    for o in s["objects"]:
+                        try:
+                            if int(o.get("type", -1)) not in _BLOCKED_TYPES:
+                                continue
+                            bx = int(float(o.get("x", 0)))
+                            by = int(float(o.get("y", 0)))
+                            bt.add(f"{bx},{by}")
+                            # If this blocking object also has HP, treat it as a destructible wall.
+                            hp = int(o.get("hp", 0) or 0)
+                            mhp = int(o.get("maxHp", 0) or 0)
+                            if hp > 0 or mhp > 0:
+                                wt.add(f"{bx},{by}")
+                        except Exception:
+                            continue
+                    s["blocked_tiles"] = bt
+                    s["wall_tiles"] = wt
         except Exception:
             pass
     if _isp is not None:
@@ -290,6 +379,12 @@ def _read_state():
                     while len(raw_inv) < 24:
                         raw_inv.append(None)
                     s["inventory"] = raw_inv
+            # Character list / slots (from InformationStreamPlugin globals)
+            s["char_ids"] = list(getattr(_isp, "current_char_ids", []) or [])
+            s["current_char_id"] = int(getattr(_isp, "current_char_id", -1))
+            s["next_char_id"] = int(getattr(_isp, "next_char_id", -1))
+            s["max_num_chars"] = int(getattr(_isp, "max_num_chars", -1))
+            s["char_info_by_id"] = dict(getattr(_isp, "current_char_info_by_id", {}) or {})
         except Exception:
             pass
     if _cheat_flags is not None:
@@ -305,13 +400,6 @@ def _read_state():
                 current_guid = getattr(_isp, "current_guid", "") or ""
             vault_by_guid = getattr(_vault_state, "vault_by_guid", {}) or {}
             vd = vault_by_guid.get(current_guid, {})
-            # Debug output once per second max
-            import time as _time
-            now = int(_time.monotonic())
-            if not hasattr(_read_state, "_last_vault_debug") or now > _read_state._last_vault_debug:
-                _read_state._last_vault_debug = now
-                guid_short = current_guid[:8] if current_guid else "EMPTY"
-                print(f"[app.py] current_guid={guid_short}... vault_keys={list(vault_by_guid.keys())[:2]} has_data={bool(vd)} vault_len={len(vd.get('vault', []))}")
             raw = vd.get("vault", [])
             s["vault"] = [x if x != -1 else None for x in (raw + [-1] * 32)[:32]]
             raw = vd.get("potions", [])
@@ -337,11 +425,20 @@ def _read_state():
                     break
         except Exception:
             pass
+    if _chat_plugin is not None:
+        try:
+            s["chat_lines"] = list(getattr(_chat_plugin, "chat_lines", []))
+        except Exception:
+            s["chat_lines"] = []
+    else:
+        s["chat_lines"] = []
     _snapshot = s
 
 
 def _handle_wasd():
     if _wasd_plugin is None:
+        return
+    if _view_state.get("chat_input_active"):
         return
     try:
         w = dpg.is_key_down(_KEYBINDS.get("move_up",    dpg.mvKey_W))
@@ -381,15 +478,47 @@ def _draw_slots(dl_tag: str, items: list, cols: int = _COLS, labels: list = None
             thickness=1, rounding=3, parent=dl_tag,
         )
         if has:
-            label = str(item_id)
-            tx = x0 + max(0, (s - len(label) * 7) // 2)
-            ty = y0 + (s - 13) // 2
-            dpg.draw_text((tx, ty), label, color=_C_ITEM_TEXT, size=13, parent=dl_tag)
+            tex = sprites.get_renders_texture()
+            uv = sprites.get_item_sprite_uv(item_id)
+            if tex and uv:
+                inset = 2
+                pmin = (x0 + inset, y0 + inset)
+                pmax = (x1 - inset, y1 - inset)
+                dpg.draw_image(tex, pmin, pmax, uv_min=uv[0], uv_max=uv[1], parent=dl_tag)
+            else:
+                label = str(item_id)
+                tx = x0 + max(0, (s - len(label) * 7) // 2)
+                ty = y0 + (s - 13) // 2
+                dpg.draw_text((tx, ty), label, color=_C_ITEM_TEXT, size=13, parent=dl_tag)
         if labels and idx < len(labels):
             lbl = labels[idx]
             lx = x0 + max(0, (s - len(lbl) * 6) // 2)
             ly = y1 - 14
             dpg.draw_text((lx, ly), lbl, color=(120, 120, 140, 200), size=10, parent=dl_tag)
+
+
+def _get_slot_under_cursor(dl_tag, items: list, cols: int, slot_size: int, base_slot_index: int):
+    """Return (global_slot_index, has_item) if cursor is over a slot, else (None, False)."""
+    if not dpg.does_item_exist(dl_tag) or not items:
+        return (None, False)
+    try:
+        rmin = dpg.get_item_rect_min(dl_tag)
+        mx, my = dpg.get_mouse_pos()
+        lx = mx - rmin[0]
+        ly = my - rmin[1]
+    except Exception:
+        return (None, False)
+    cell_w = slot_size + _SPAD
+    c = int(lx // cell_w)
+    r = int(ly // cell_w)
+    if c < 0 or c >= cols or r < 0:
+        return (None, False)
+    idx = r * cols + c
+    if idx >= len(items):
+        return (None, False)
+    slot = base_slot_index + idx
+    has = items[idx] is not None
+    return (slot, has)
 
 
 def _draw_potion_slots(dl_tag: str, items: list = None):
@@ -411,10 +540,141 @@ def _draw_potion_slots(dl_tag: str, items: list = None):
             thickness=1, rounding=3, parent=dl_tag,
         )
         if has:
-            label = str(item_id)
-            tx = x0 + max(0, (slot_w - len(label) * 7) // 2)
-            ty = (slot_h - 13) // 2
-            dpg.draw_text((tx, ty), label, color=_C_ITEM_TEXT, size=13, parent=dl_tag)
+            tex = sprites.get_renders_texture()
+            uv = sprites.get_item_sprite_uv(item_id)
+            if tex and uv:
+                inset = 2
+                pmin = (x0 + inset, 0 + inset)
+                pmax = (x1 - inset, slot_h - inset)
+                dpg.draw_image(tex, pmin, pmax, uv_min=uv[0], uv_max=uv[1], parent=dl_tag)
+            else:
+                label = str(item_id)
+                tx = x0 + max(0, (slot_w - len(label) * 7) // 2)
+                ty = (slot_h - 13) // 2
+                dpg.draw_text((tx, ty), label, color=_C_ITEM_TEXT, size=13, parent=dl_tag)
+
+
+def _wrap_text(s, width=55):
+    """Wrap message text at word boundaries so long lines go to the next line."""
+    if not s or width <= 0:
+        return s or ""
+    words = s.split()
+    lines = []
+    current = ""
+    for w in words:
+        cand = (current + " " + w).strip() if current else w
+        if len(cand) <= width:
+            current = cand
+        else:
+            if current:
+                lines.append(current)
+            current = w if len(w) <= width else w[:width]
+    if current:
+        lines.append(current)
+    return "\n".join(lines)
+
+
+def _send_chat():
+    """Send chat input as PLAYERTEXT and clear the field. Handle /ignore (Name) locally."""
+    global _pending_actions
+    try:
+        if not dpg.does_item_exist("chat_input"):
+            return
+        text = (dpg.get_value("chat_input") or "").strip()
+        if not text:
+            return
+        # /ignore (Playername) — add to ignore list, don't send to server
+        if text.lower().startswith("/ignore "):
+            name = text[8:].strip()
+            if name and _chat_plugin is not None:
+                _chat_plugin.add_ignored(name)
+            _view_state["chat_input_active"] = False
+            dpg.set_value("chat_input", "")
+            return
+        if _pending_actions is not None:
+            _pending_actions.set_pending_chat(text)
+        _view_state["chat_input_active"] = False
+        dpg.set_value("chat_input", "")
+    except Exception as e:
+        print("[app.py] send chat failed:", e)
+
+
+def _send_chat_if_enter(sender, app_data):
+    """On chat_input callback: if value contains Enter, send and clear. Track chat active for input ignoring."""
+    _view_state["chat_input_active"] = True
+    if not app_data or ("\n" not in app_data and "\r" not in app_data):
+        return
+    try:
+        text = (app_data or "").replace("\n", "").replace("\r", "").strip()
+        if not text:
+            _view_state["chat_input_active"] = False
+            if dpg.does_item_exist("chat_input"):
+                dpg.set_value("chat_input", "")
+            return
+        if text.lower().startswith("/ignore "):
+            name = text[8:].strip()
+            if name and _chat_plugin is not None:
+                _chat_plugin.add_ignored(name)
+            _view_state["chat_input_active"] = False
+            if dpg.does_item_exist("chat_input"):
+                dpg.set_value("chat_input", "")
+            return
+        if _pending_actions is not None:
+            _pending_actions.set_pending_chat(text)
+        _view_state["chat_input_active"] = False
+        if dpg.does_item_exist("chat_input"):
+            dpg.set_value("chat_input", "")
+    except Exception:
+        pass
+
+
+def _on_chat_name_teleport(sender, app_data, user_data):
+    """Teleport to player by name (from chat). Resolve name -> objectId from current players."""
+    name = user_data
+    if not name or _pending_actions is None:
+        return
+    try:
+        for p in (_snapshot.get("players") or []):
+            if (p.get("name") or "") == name:
+                oid = p.get("objectId")
+                if oid is not None:
+                    _pending_actions.set_pending_teleport(oid)
+                break
+    except Exception as e:
+        print("[app.py] chat name teleport failed:", e)
+
+
+def _on_chat_name_trade(sender, app_data, user_data):
+    """Request trade with player by name (from chat)."""
+    name = user_data
+    if name and _pending_actions is not None:
+        try:
+            _pending_actions.set_pending_request_trade(name)
+        except Exception as e:
+            print("[app.py] chat name trade failed:", e)
+
+
+def _on_chat_name_ignore(sender, app_data, user_data):
+    """Add player name to ignore list so their chat is hidden."""
+    name = user_data
+    if name and _chat_plugin is not None:
+        try:
+            _chat_plugin.add_ignored(name)
+        except Exception as e:
+            print("[app.py] chat name ignore failed:", e)
+
+
+def _clear_chat():
+    """Clear the chat log (backend + GUI)."""
+    global _last_chat_line_count
+    try:
+        if _chat_plugin is not None:
+            _chat_plugin.clear_chat()
+        _last_chat_line_count = 0
+        if dpg.does_item_exist("chat_log"):
+            dpg.delete_item("chat_log", children_only=True)
+    except Exception as e:
+        print("[app.py] clear chat failed:", e)
 
 
 def _update_nearby_players():
@@ -444,14 +704,15 @@ def _update_nearby_players():
         eq = p.get("eq") or [-1, -1, -1, -1]
         eq_str = " / ".join(str(e) if e != -1 else "--" for e in eq[:4])
         rows.append({
-            "name":    p.get("name") or "?",
-            "dist":    dist,
-            "hp":      f"{hp}/{maxhp}",
-            "mp":      f"{mp}/{maxmp}",
-            "hp_pct":  hp_pct,
-            "level":   p.get("level", 0),
-            "fame":    p.get("fame", 0),
-            "eq_str":  eq_str,
+            "name":     p.get("name") or "?",
+            "objectId": p.get("objectId"),
+            "dist":     dist,
+            "hp":       f"{hp}/{maxhp}",
+            "mp":       f"{mp}/{maxmp}",
+            "hp_pct":   hp_pct,
+            "level":    p.get("level", 0),
+            "fame":     p.get("fame", 0),
+            "eq_str":   eq_str,
         })
 
     if sort_mode == "Name":
@@ -467,9 +728,32 @@ def _update_nearby_players():
     except Exception:
         return
 
+    def _on_nearby_teleport(sender, app_data, user_data):
+        oid = user_data
+        if oid is not None and _pending_actions is not None:
+            try:
+                _pending_actions.set_pending_teleport(oid)
+            except Exception as e:
+                print("[app.py] set_pending_teleport failed:", e)
+
+    def _on_nearby_trade(sender, app_data, user_data):
+        name = user_data
+        if name and _pending_actions is not None:
+            try:
+                _pending_actions.set_pending_request_trade(name)
+            except Exception as e:
+                print("[app.py] set_pending_request_trade failed:", e)
+
     for r in rows:
         with dpg.table_row(parent="nearby_table"):
-            dpg.add_text(r["name"], color=_C_HDR)
+            name_item = dpg.add_text(r["name"], color=_C_HDR)
+            with dpg.popup(name_item, mousebutton=dpg.mvMouseButton_Right):
+                dpg.add_button(label="Teleport to player", callback=_on_nearby_teleport, user_data=r.get("objectId"))
+                dpg.add_button(label="Request trade", callback=_on_nearby_trade, user_data=r.get("name", ""))
+                def _on_nearby_debug(sender, app_data, user_data):
+                    _view_state["player_debug_oid"] = user_data
+                    dpg.show_item("player_debug_popup")
+                dpg.add_button(label="Debug", callback=_on_nearby_debug, user_data=r.get("objectId"))
             dpg.add_text(f"{r['dist']:.1f}")
             col = (80, 200, 80, 255) if r["hp_pct"] > 0.5 else (200, 80, 80, 255)
             dpg.add_text(r["hp"], color=col)
@@ -477,6 +761,78 @@ def _update_nearby_players():
             dpg.add_text(str(r["level"]) if r["level"] else "--")
             dpg.add_text(str(r["fame"])  if r["fame"]  else "--")
             dpg.add_text(r["eq_str"], color=_C_SUBTEXT)
+
+
+def _update_player_debug_panel():
+    """Refresh the player debug popup content when visible (each frame)."""
+    try:
+        if not dpg.is_item_visible("player_debug_popup"):
+            return
+        oid = _view_state.get("player_debug_oid")
+        if oid is None:
+            return
+    except Exception:
+        return
+    players = _snapshot.get("players") or []
+    p = next((x for x in players if x.get("objectId") == oid), None)
+    try:
+        dpg.delete_item("player_debug_content", children_only=True, slot=1)
+    except Exception:
+        return
+    if p is None:
+        dpg.add_text(parent="player_debug_content", default_value="Player no longer in range.", color=_C_SUBTEXT)
+        return
+    name = (p.get("name") or "").strip() or "Unknown"
+    px, py = float(p.get("x", 0)), float(p.get("y", 0))
+    my_pos = _snapshot.get("my_pos")
+    dist = ""
+    if my_pos:
+        mx, my = float(my_pos.get("x", 0)), float(my_pos.get("y", 0))
+        dist = "{:.1f}".format(math.hypot(px - mx, py - my))
+    hp, maxhp = p.get("hp", 0), p.get("maxHp", 0)
+    mp, maxmp = p.get("mp", 0), p.get("maxMp", 0)
+    eq = p.get("eq") or [-1, -1, -1, -1]
+    eq_str = " / ".join(str(e) if e != -1 else "--" for e in eq[:4])
+    def _stat(v):
+        return str(v) if v is not None and v != "" else "--"
+    dpg.add_text(parent="player_debug_content", default_value=name, color=_C_HDR)
+    dpg.add_separator(parent="player_debug_content")
+    dpg.add_text(parent="player_debug_content", default_value="Position: x={:.2f}, y={:.2f}".format(px, py), color=_C_SUBTEXT)
+    dpg.add_text(parent="player_debug_content", default_value="Distance: {} tiles".format(dist), color=_C_SUBTEXT)
+    dpg.add_text(parent="player_debug_content", default_value="objectId: {}".format(p.get("objectId", "?")), color=_C_SUBTEXT)
+    dpg.add_separator(parent="player_debug_content")
+    dpg.add_text(parent="player_debug_content", default_value="HP: {}/{}".format(hp, maxhp), color=_C_SUBTEXT)
+    dpg.add_text(parent="player_debug_content", default_value="MP: {}/{}".format(mp, maxmp), color=_C_SUBTEXT)
+    dpg.add_text(parent="player_debug_content", default_value="Level: {}".format(_stat(p.get("level"))), color=_C_SUBTEXT)
+    dpg.add_text(parent="player_debug_content", default_value="Fame: {}".format(_stat(p.get("fame"))), color=_C_SUBTEXT)
+    dpg.add_text(parent="player_debug_content", default_value="Equipped:", color=_C_SUBTEXT)
+    _EQ_ICON_SZ = 28
+    _EQ_ICON_PAD = 2
+    eq_dl_w = 4 * _EQ_ICON_SZ + 3 * _EQ_ICON_PAD
+    eq_dl_h = _EQ_ICON_SZ
+    eq_dl = dpg.add_drawlist(parent="player_debug_content", width=eq_dl_w, height=eq_dl_h)
+    tex = sprites.get_renders_texture()
+    for i in range(4):
+        x0 = i * (_EQ_ICON_SZ + _EQ_ICON_PAD)
+        x1 = x0 + _EQ_ICON_SZ
+        item_id = eq[i] if i < len(eq) else -1
+        has = item_id != -1 and item_id is not None
+        dpg.draw_rectangle(
+            (x0, 0), (x1, eq_dl_h),
+            fill=_C_SLOT_FULL if has else _C_SLOT_EMPTY,
+            color=_C_BORDER_FULL if has else _C_BORDER_NONE,
+            thickness=1, rounding=3, parent=eq_dl,
+        )
+        if has:
+            uv = sprites.get_item_sprite_uv(item_id)
+            if tex and uv:
+                inset = 2
+                dpg.draw_image(tex, (x0 + inset, inset), (x1 - inset, eq_dl_h - inset),
+                               uv_min=uv[0], uv_max=uv[1], parent=eq_dl)
+    dpg.add_text(parent="player_debug_content", default_value="  ({})".format(eq_str), color=_C_SUBTEXT)
+    dpg.add_separator(parent="player_debug_content")
+    dpg.add_text(parent="player_debug_content", default_value="Atk: {}  Def: {}  Spd: {}".format(_stat(p.get("atk")), _stat(p.get("def")), _stat(p.get("spd"))), color=_C_SUBTEXT)
+    dpg.add_text(parent="player_debug_content", default_value="Dex: {}  Vit: {}  Wis: {}".format(_stat(p.get("dex")), _stat(p.get("vit")), _stat(p.get("wis"))), color=_C_SUBTEXT)
 
 
 def _fmt_duration(secs: float) -> str:
@@ -526,6 +882,13 @@ def _run_inner(pyrelay_root: str, resources_root: str):
     global _mouse_wheel_delta, _current_bag, _KEYBINDS, _view_state
 
     _ensure_pyrelay(pyrelay_root)
+    # Load list of blocking object types (OccupySquare) for map overlay
+    global _BLOCKED_TYPES
+    try:
+        blocked_path = os.path.join(pyrelay_root, "Resources", "blocked.txt")
+        _BLOCKED_TYPES = _load_blocked_types(blocked_path)
+    except Exception:
+        _BLOCKED_TYPES = set()
     # Load persisted settings before building UI
     _loaded_settings = _load_settings()
     for k, v in _loaded_settings.get("keybinds", {}).items():
@@ -541,6 +904,7 @@ def _run_inner(pyrelay_root: str, resources_root: str):
 
     _tex_registry = dpg.add_texture_registry()
     sprites.init_sprites(resources_root, texture_registry_tag=_tex_registry)
+    item_info.init(resources_root)
     ground_tex = sprites.get_ground_tiles_texture()
     ground_w, ground_h = sprites.get_ground_tiles_size()
 
@@ -638,13 +1002,31 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                     pass
 
         def _on_cheat(name, value):
-            if _cheat_flags is not None and name in _cheat_flags.flags:
-                _cheat_flags.set_flag(name, value)
-                # Keep checkbox in sync immediately so sync loop doesn't overwrite before next frame
-                try:
-                    dpg.set_value(f"cheat_{name}", bool(value))
-                except Exception:
-                    pass
+            if _cheat_flags is None or name not in _cheat_flags.flags:
+                return
+            # Use the checkbox's current value as source of truth (DPG sometimes passes old value)
+            tag = f"cheat_{name}"
+            try:
+                current = dpg.get_value(tag)
+                if current is not None:
+                    value = bool(current)
+            except Exception:
+                pass
+            _cheat_flags.set_flag(name, value)
+            try:
+                dpg.set_value(tag, value)
+            except Exception:
+                pass
+
+        def _on_warp_safe_radius(value):
+            if _cheat_flags is None:
+                return
+            _cheat_flags.set_value("warp_safe_radius", value)
+            try:
+                if dpg.does_item_exist("cheat_warp_safe_radius"):
+                    dpg.set_value("cheat_warp_safe_radius", value)
+            except Exception:
+                pass
 
         def _on_set_follow():
             try:
@@ -678,6 +1060,12 @@ def _run_inner(pyrelay_root: str, resources_root: str):
             except Exception:
                 pass
 
+        def _on_characters():
+            try:
+                dpg.show_item("chars_modal")
+            except Exception:
+                pass
+
         # Compact top bar: actions + settings/fullscreen only (no title or map name)
         with dpg.child_window(tag="title_bar", height=36, border=False, no_scrollbar=True):
             dpg.bind_item_theme("title_bar", _titlebar_theme)
@@ -693,6 +1081,8 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                 dpg.add_spacer(width=3)
                 dpg.add_button(label=" Debug ", callback=lambda: dpg.show_item("debug_popup"))
                 dpg.add_spacer(width=20)
+                dpg.add_button(label=" Characters ", callback=lambda: _on_characters())
+                dpg.add_spacer(width=8)
                 dpg.add_button(label="  \u2699  ", tag="btn_settings",   callback=_on_settings)
                 dpg.add_spacer(width=4)
                 dpg.add_button(label=" \u26f6 Fullscreen ", tag="btn_fullscreen", callback=_on_fullscreen)
@@ -724,10 +1114,12 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                     with dpg.tab(label="Chat & Map"):
                         # height=-270: fills tab space leaving exactly:
                         #   input(~28) + spacer(8) + minimap(220) + bottom(12) = 268px + 2px buffer
-                        dpg.add_child_window(tag="chat_log", height=-270, border=True, no_scrollbar=True)
+                        dpg.add_child_window(tag="chat_log", height=-270, border=True, no_scrollbar=False)
                         with dpg.group(horizontal=True):
-                            dpg.add_input_text(tag="chat_input", hint="Message...", width=-55)
-                            dpg.add_button(label="Send", width=-1)
+                            dpg.add_input_text(tag="chat_input", hint="Message... (Enter to send)", width=-110,
+                                               callback=lambda s, a, u: _send_chat_if_enter(s, a))
+                            dpg.add_button(label="Send", width=-1, callback=_send_chat)
+                            dpg.add_button(label="Clear", width=-1, callback=_clear_chat)
                         dpg.add_spacer(height=8)
                         # Minimap: 12px padding each side; width updated dynamically each frame
                         with dpg.group(horizontal=True):
@@ -745,11 +1137,18 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                             ("Projectile Noclip",   "projectileNoclip"),
                             ("Follow (auto-walk)",  "follow"),
                             ("CTRL Teleport",       "ctrl_teleport"),
+                            ("Noclip",              "noclip"),
                         ):
                             dpg.add_checkbox(
                                 label=lbl, tag=f"cheat_{key}",
                                 callback=lambda s, v, u, k=key: _on_cheat(k, v),
                             )
+                        dpg.add_spacer(height=2)
+                        dpg.add_slider_float(
+                            label="Safe TP radius (tiles)", tag="cheat_warp_safe_radius",
+                            min_value=0.5, max_value=5.0, default_value=1.8, format="%.1f",
+                            callback=lambda s, v, u: _on_warp_safe_radius(v),
+                        )
                         dpg.add_separator()
                         dpg.add_text("Follow target:", color=_C_SUBTEXT)
                         dpg.add_input_text(tag="follow_name_input", hint="Player name", width=-1)
@@ -876,10 +1275,22 @@ def _run_inner(pyrelay_root: str, resources_root: str):
 
     # ── Settings modal — must be top-level (not inside any window) ────────────
     def _start_listen_key(action_id):
-        global _KEYBIND_LISTENING
+        global _KEYBIND_LISTENING, _KEYBIND_PREV_DOWN
         _KEYBIND_LISTENING = action_id
+        # Seed current key/mouse state so the click that opened this isn't captured
+        down_now = set()
+        for k in _SCANNABLE_KEYS:
+            try:
+                if k in _MOUSE_BUTTONS:
+                    if dpg.is_mouse_button_down(k):
+                        down_now.add(k)
+                elif dpg.is_key_down(k):
+                    down_now.add(k)
+            except Exception:
+                pass
+        _KEYBIND_PREV_DOWN = down_now
         try:
-            dpg.set_value(f"kb_btn_{action_id}", "Press key...")
+            dpg.configure_item(f"kb_btn_{action_id}", label="Press key...")
         except Exception:
             pass
 
@@ -889,14 +1300,24 @@ def _run_inner(pyrelay_root: str, resources_root: str):
         _KEYBINDS.update(_KEYBINDS_DEFAULTS)
         for aid in _KEYBINDS:
             try:
-                dpg.set_value(f"kb_btn_{aid}", _key_display(_KEYBINDS[aid]))
+                dpg.configure_item(f"kb_btn_{aid}", label=_key_display(_KEYBINDS[aid]))
             except Exception:
                 pass
 
     def _close_settings(save_first=False):
+        global _KEYBIND_LISTENING
         try:
             if save_first:
                 _save_settings()
+            if _KEYBIND_LISTENING is not None:
+                try:
+                    dpg.configure_item(
+                        f"kb_btn_{_KEYBIND_LISTENING}",
+                        label=_key_display(_KEYBINDS.get(_KEYBIND_LISTENING, 0)),
+                    )
+                except Exception:
+                    pass
+                _KEYBIND_LISTENING = None
             dpg.hide_item("settings_modal")
         except Exception:
             pass
@@ -955,6 +1376,7 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                     ("move_left",      "Move Left"),
                     ("move_right",     "Move Right"),
                     ("ability",        "Ability"),
+                    ("fire",           "Fire (click on map)"),
                     ("inventory",      "Inventory"),
                     ("minimap",        "Minimap"),
                     ("nearby_players", "Nearby Players"),
@@ -985,6 +1407,98 @@ def _run_inner(pyrelay_root: str, resources_root: str):
             dpg.add_spacer(width=10)
             dpg.add_button(label=" \u2715 ", callback=lambda: _close_settings(save_first=False))
 
+    # ── Characters modal — create new character by classType ──────────────────
+    def _chars_class_label_to_id(label: str) -> int:
+        s = (label or "").strip()
+        for name, cid in _CLASS_TYPES:
+            if s == f"{name} ({cid})" or s == name:
+                return int(cid)
+        try:
+            if "(" in s and s.endswith(")"):
+                return int(s.rsplit("(", 1)[1].rstrip(") ").strip())
+        except Exception:
+            pass
+        return 0
+
+    def _chars_do_create():
+        if _pending_actions is None:
+            return
+        try:
+            label = dpg.get_value("chars_class_combo") or ""
+            class_type = _chars_class_label_to_id(label)
+            is_seasonal = bool(dpg.get_value("chars_seasonal_chk")) if dpg.does_item_exist("chars_seasonal_chk") else False
+            is_challenger = bool(dpg.get_value("chars_challenger_chk")) if dpg.does_item_exist("chars_challenger_chk") else False
+            is_bonus = bool(dpg.get_value("chars_bonus_chk")) if dpg.does_item_exist("chars_bonus_chk") else False
+            _pending_actions.set_pending_create_character(
+                class_type,
+                skin_type=0,
+                is_challenger=is_challenger,
+                is_seasonal=is_seasonal,
+                is_bonus=is_bonus,
+            )
+            dpg.hide_item("chars_modal")
+        except Exception as e:
+            print("[app.py] create character failed:", e)
+
+    _class_items = [f"{n} ({cid})" for (n, cid) in _CLASS_TYPES]
+    _default_class = "Wizard (782)" if "Wizard (782)" in _class_items else (_class_items[0] if _class_items else "")
+    with dpg.window(tag="chars_modal", modal=True, show=False, width=420, height=340, label="Characters"):
+        dpg.add_text("Current characters", color=_C_HDR)
+        dpg.add_separator()
+        dpg.add_text(tag="chars_info_text", default_value="Chars: --/--  Current: --", color=_C_SUBTEXT)
+        # Selection list + info
+        _view_state.setdefault("chars_selected_id", None)
+        def _on_char_select(sender, app_data, user_data):
+            try:
+                # app_data is selected string from listbox
+                s = str(app_data or "")
+                # Expect "12345 - ..." at start
+                cid = int(s.split("-", 1)[0].strip())
+                _view_state["chars_selected_id"] = cid
+            except Exception:
+                _view_state["chars_selected_id"] = None
+        with dpg.child_window(height=150, border=True):
+            dpg.add_listbox(
+                tag="chars_listbox",
+                items=[],
+                num_items=6,
+                width=-1,
+                callback=_on_char_select,
+            )
+        dpg.add_spacer(height=6)
+        with dpg.child_window(height=60, border=True):
+            dpg.add_text(tag="chars_detail_text", default_value="(select a character)", color=_C_SUBTEXT)
+        dpg.add_spacer(height=8)
+        with dpg.group(horizontal=True):
+            def _chars_do_load_selected():
+                if _pending_actions is None:
+                    return
+                try:
+                    cid = _view_state.get("chars_selected_id", None)
+                    if cid is None:
+                        return
+                    _pending_actions.set_pending_load_character(int(cid))
+                    dpg.hide_item("chars_modal")
+                except Exception as e:
+                    print("[app.py] load character failed:", e)
+            dpg.add_button(label=" Load Selected (reconnect) ", width=210, callback=lambda: _chars_do_load_selected())
+            dpg.add_spacer(width=8)
+            dpg.add_button(label=" Close ", width=90, callback=lambda: dpg.hide_item("chars_modal"))
+        dpg.add_spacer(height=6)
+
+        dpg.add_text("Create new character", color=_C_HDR)
+        dpg.add_separator()
+        dpg.add_combo(tag="chars_class_combo", items=_class_items, default_value=_default_class, width=-1)
+        with dpg.group(horizontal=True):
+            dpg.add_checkbox(tag="chars_seasonal_chk", label="Seasonal", default_value=False)
+            dpg.add_spacer(width=10)
+            dpg.add_checkbox(tag="chars_challenger_chk", label="Challenger", default_value=False)
+            dpg.add_spacer(width=10)
+            dpg.add_checkbox(tag="chars_bonus_chk", label="Bonus", default_value=False)
+        dpg.add_spacer(height=10)
+        with dpg.group(horizontal=True):
+            dpg.add_button(label=" Create (reconnect) ", width=170, callback=lambda: _chars_do_create())
+
     # ── Nearby Players popup (top-level, not a modal so it doesn't block) ────
     with dpg.window(tag="nearby_popup", label="\U0001f465  Nearby Players",
                     show=False, width=560, height=400,
@@ -1007,13 +1521,25 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                        header_row=True, borders_innerH=True, borders_outerH=True,
                        borders_innerV=True, borders_outerV=True,
                        scrollY=True, freeze_rows=1, policy=dpg.mvTable_SizingStretchProp):
-            dpg.add_table_column(label="Name",     width_stretch=True, init_width_or_weight=0.22)
-            dpg.add_table_column(label="Dist",     width_stretch=True, init_width_or_weight=0.09)
-            dpg.add_table_column(label="HP",       width_stretch=True, init_width_or_weight=0.16)
-            dpg.add_table_column(label="MP",       width_stretch=True, init_width_or_weight=0.16)
-            dpg.add_table_column(label="Lv",       width_stretch=True, init_width_or_weight=0.07)
-            dpg.add_table_column(label="Fame",     width_stretch=True, init_width_or_weight=0.12)
-            dpg.add_table_column(label="Equipped", width_stretch=True, init_width_or_weight=0.18)
+            dpg.add_table_column(label="Name",     width_stretch=True, init_width_or_weight=0.20)
+            dpg.add_table_column(label="Dist",     width_stretch=True, init_width_or_weight=0.07)
+            dpg.add_table_column(label="HP",       width_stretch=True, init_width_or_weight=0.12)
+            dpg.add_table_column(label="MP",       width_stretch=True, init_width_or_weight=0.12)
+            dpg.add_table_column(label="Lv",       width_stretch=True, init_width_or_weight=0.05)
+            dpg.add_table_column(label="Fame",     width_stretch=True, init_width_or_weight=0.10)
+            dpg.add_table_column(label="Equipped", width_stretch=True, init_width_or_weight=0.34)
+
+    # ── Player Debug popup (right-click Debug in Nearby Players) ─────────────
+    with dpg.window(tag="player_debug_popup", label="Player Debug",
+                    show=False, width=320, height=400,
+                    no_scrollbar=False):
+        with dpg.child_window(tag="player_debug_content", height=-36, border=True):
+            dpg.add_text(default_value="(select a player via right-click Debug in Nearby Players)", color=_C_SUBTEXT)
+        dpg.add_spacer(height=4)
+        def _close_player_debug():
+            _view_state.pop("player_debug_oid", None)
+            dpg.hide_item("player_debug_popup")
+        dpg.add_button(label=" Close ", callback=_close_player_debug)
 
     # ── Debug popup (player position and other debug info) ───────────────────
     _DEBUG_NEARBY_RADIUS = 25  # tiles; objects within this distance of player
@@ -1049,6 +1575,11 @@ def _run_inner(pyrelay_root: str, resources_root: str):
             dpg.add_button(label=" Refresh ", callback=_force_refresh_tree)
             dpg.add_button(label=" Close ", callback=lambda: dpg.hide_item("debug_objects_popup"))
 
+    # ── item tooltip (floating window, shown on hover over equip/bag slot) ─────
+    with dpg.window(tag="item_tooltip_win", no_title_bar=True, no_move=True, no_resize=True,
+                    no_scrollbar=True, show=False):
+        dpg.add_text(tag="item_tooltip_text", default_value="")
+
     dpg.show_viewport()
     try:
         dpg.set_viewport_resizable(False)
@@ -1083,39 +1614,43 @@ def _run_inner(pyrelay_root: str, resources_root: str):
             _view_state["f11_held"] = False
 
         # Hotkeys: Nearby Players, Debug Panel, Object Panel, Nexus (one trigger per key press)
+        # Skip when user is typing in chat so keys don't trigger game actions
         try:
-            nearby_key = _KEYBINDS.get("nearby_players", dpg.mvKey_F5)
-            debug_key = _KEYBINDS.get("debug_panel", dpg.mvKey_F6)
-            nexus_key = _KEYBINDS.get("nexus", dpg.mvKey_R)
-            nearby_down = dpg.is_key_down(nearby_key)
-            debug_down = dpg.is_key_down(debug_key)
-            nexus_down = dpg.is_key_down(nexus_key)
-            if nearby_down and not _view_state.get("nearby_key_held"):
-                dpg.show_item("nearby_popup")
-                _view_state["nearby_key_held"] = True
-            if not nearby_down:
-                _view_state["nearby_key_held"] = False
-            if debug_down and not _view_state.get("debug_key_held"):
-                dpg.show_item("debug_popup")
-                _view_state["debug_key_held"] = True
-            if not debug_down:
-                _view_state["debug_key_held"] = False
-            object_down = dpg.is_key_down(_KEYBINDS.get("object_panel", dpg.mvKey_F7))
-            if object_down and not _view_state.get("object_panel_key_held"):
-                dpg.show_item("debug_objects_popup")
-                _view_state["object_panel_key_held"] = True
-            if not object_down:
-                _view_state["object_panel_key_held"] = False
-            # Nexus / ESCAPE hotkey: send ESCAPE packet via PendingActionsPlugin
-            if nexus_down and not _view_state.get("nexus_key_held"):
-                if _pending_actions is not None:
-                    try:
-                        _pending_actions.set_pending_escape()
-                    except Exception as e:
-                        print("[app.py] set_pending_escape failed:", e)
-                _view_state["nexus_key_held"] = True
-            if not nexus_down:
-                _view_state["nexus_key_held"] = False
+            if _view_state.get("chat_input_active"):
+                pass  # skip hotkey handling below
+            else:
+                nearby_key = _KEYBINDS.get("nearby_players", dpg.mvKey_F5)
+                debug_key = _KEYBINDS.get("debug_panel", dpg.mvKey_F6)
+                nexus_key = _KEYBINDS.get("nexus", dpg.mvKey_R)
+                nearby_down = dpg.is_key_down(nearby_key)
+                debug_down = dpg.is_key_down(debug_key)
+                nexus_down = dpg.is_key_down(nexus_key)
+                if nearby_down and not _view_state.get("nearby_key_held"):
+                    dpg.show_item("nearby_popup")
+                    _view_state["nearby_key_held"] = True
+                if not nearby_down:
+                    _view_state["nearby_key_held"] = False
+                if debug_down and not _view_state.get("debug_key_held"):
+                    dpg.show_item("debug_popup")
+                    _view_state["debug_key_held"] = True
+                if not debug_down:
+                    _view_state["debug_key_held"] = False
+                object_down = dpg.is_key_down(_KEYBINDS.get("object_panel", dpg.mvKey_F7))
+                if object_down and not _view_state.get("object_panel_key_held"):
+                    dpg.show_item("debug_objects_popup")
+                    _view_state["object_panel_key_held"] = True
+                if not object_down:
+                    _view_state["object_panel_key_held"] = False
+                # Nexus / ESCAPE hotkey: send ESCAPE packet via PendingActionsPlugin
+                if nexus_down and not _view_state.get("nexus_key_held"):
+                    if _pending_actions is not None:
+                        try:
+                            _pending_actions.set_pending_escape()
+                        except Exception as e:
+                            print("[app.py] set_pending_escape failed:", e)
+                    _view_state["nexus_key_held"] = True
+                if not nexus_down:
+                    _view_state["nexus_key_held"] = False
         except Exception:
             _view_state["nearby_key_held"] = False
             _view_state["debug_key_held"] = False
@@ -1180,8 +1715,93 @@ def _run_inner(pyrelay_root: str, resources_root: str):
         # ── session stats ──────────────────────────────────────────────────────
         _update_session(ps, _snapshot.get("map_name", "") or "")
 
+        # ── characters modal live text ─────────────────────────────────────────
+        try:
+            if dpg.does_item_exist("chars_info_text"):
+                ids = _snapshot.get("char_ids") or []
+                cur = _snapshot.get("current_char_id", -1)
+                mx = _snapshot.get("max_num_chars", -1)
+                info_by_id = _snapshot.get("char_info_by_id") or {}
+                info = f"Chars: {len(ids)}/{mx if mx >= 0 else '--'}  Current: {cur if cur >= 0 else '--'}"
+                dpg.set_value("chars_info_text", info)
+                # Build listbox entries (keep stable order)
+                if dpg.does_item_exist("chars_listbox"):
+                    items = []
+                    for cid in ids:
+                        cinfo = info_by_id.get(int(cid), {}) if isinstance(info_by_id, dict) else {}
+                        ct = int(cinfo.get("classType", 0) or 0) if isinstance(cinfo, dict) else 0
+                        lvl = int(cinfo.get("level", 0) or 0) if isinstance(cinfo, dict) else 0
+                        fame = int(cinfo.get("fame", 0) or 0) if isinstance(cinfo, dict) else 0
+                        mark = " *" if int(cid) == int(cur) else ""
+                        if ct or lvl or fame:
+                            items.append(f"{int(cid)} - classType {ct}  Lv{lvl}  Fame {fame}{mark}")
+                        else:
+                            items.append(f"{int(cid)}{mark}")
+                    dpg.configure_item("chars_listbox", items=items)
+                    # If nothing selected yet, default to current char.
+                    if _view_state.get("chars_selected_id", None) is None and cur >= 0:
+                        _view_state["chars_selected_id"] = int(cur)
+                # Details pane
+                if dpg.does_item_exist("chars_detail_text"):
+                    sel = _view_state.get("chars_selected_id", None)
+                    if sel is None:
+                        dpg.set_value("chars_detail_text", "(select a character)")
+                    else:
+                        cinfo = info_by_id.get(int(sel), {}) if isinstance(info_by_id, dict) else {}
+                        if not isinstance(cinfo, dict) or not cinfo:
+                            dpg.set_value("chars_detail_text", f"CharId {int(sel)}\n(no extra info yet)")
+                        else:
+                            ct = int(cinfo.get("classType", 0) or 0)
+                            lvl = int(cinfo.get("level", 0) or 0)
+                            fame = int(cinfo.get("fame", 0) or 0)
+                            exp = int(cinfo.get("exp", 0) or 0)
+                            eq = cinfo.get("equipment", [])
+                            eq_str = ""
+                            try:
+                                if isinstance(eq, (list, tuple)) and eq:
+                                    eq_str = "\nEquip: " + ", ".join(str(int(x)) for x in eq[:8])
+                            except Exception:
+                                eq_str = ""
+                            dpg.set_value(
+                                "chars_detail_text",
+                                f"CharId {int(sel)}\nclassType: {ct}  level: {lvl}  fame: {fame}  exp: {exp}{eq_str}",
+                            )
+        except Exception:
+            pass
+
+        # ── chat log: append new lines from snapshot ─────────────────────────────
+        global _last_chat_line_count
+        chat_lines_snapshot = _snapshot.get("chat_lines") or []
+        try:
+            if dpg.does_item_exist("chat_log"):
+                if len(chat_lines_snapshot) < _last_chat_line_count:
+                    dpg.delete_item("chat_log", children_only=True)
+                    _last_chat_line_count = 0
+                added = 0
+                for i in range(_last_chat_line_count, len(chat_lines_snapshot)):
+                    line = chat_lines_snapshot[i]
+                    name = line.get("name", "?")
+                    text = line.get("text", "")
+                    with dpg.group(horizontal=True, parent="chat_log"):
+                        name_item = dpg.add_text(default_value=name + ":")
+                        with dpg.popup(name_item, mousebutton=dpg.mvMouseButton_Right):
+                            dpg.add_button(label="Teleport to player", callback=_on_chat_name_teleport, user_data=name)
+                            dpg.add_button(label="Request trade", callback=_on_chat_name_trade, user_data=name)
+                            dpg.add_button(label="Ignore", callback=_on_chat_name_ignore, user_data=name)
+                        dpg.add_text(default_value=" " + _wrap_text(text))
+                    added += 1
+                _last_chat_line_count = len(chat_lines_snapshot)
+                if added > 0:
+                    try:
+                        dpg.set_y_scroll("chat_log", 1.0)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
         # ── nearby players popup ───────────────────────────────────────────────
         _update_nearby_players()
+        _update_player_debug_panel()
 
         map_name = _snapshot.get("map_name", "") or ""
         dpg.set_value("top_map_name",  map_name)
@@ -1195,6 +1815,66 @@ def _run_inner(pyrelay_root: str, resources_root: str):
         inv = _snapshot.get("inventory") or [None] * 16
         bag_items = inv[_current_bag * 8 : _current_bag * 8 + 8]
         _draw_slots(_BAG_DL, bag_items)
+
+        # ── item tooltip on hover (equip / bag slots) ──────────────────────────
+        # Only count "leave" when cursor leaves the drawlists; then hide after N frames
+        _in_inv_area = dpg.is_item_hovered(_EQUIP_DL) or dpg.is_item_hovered(_BAG_DL)
+        _hovered_item_id = None
+        if dpg.is_item_hovered(_EQUIP_DL):
+            slot, has = _get_slot_under_cursor(_EQUIP_DL, eq, 4, _EQ_SLOT, 0)
+            if has and slot is not None and 0 <= slot < len(eq):
+                _hovered_item_id = eq[slot]
+        elif dpg.is_item_hovered(_BAG_DL):
+            slot, has = _get_slot_under_cursor(_BAG_DL, bag_items, 4, _SLOT, 4 + _current_bag * 8)
+            if has and slot is not None:
+                idx = slot - (4 + _current_bag * 8)
+                if 0 <= idx < len(bag_items):
+                    _hovered_item_id = bag_items[idx]
+        if _hovered_item_id is not None:
+            _view_state["tooltip_hide_count"] = 0
+            lines = item_info.get_item_tooltip_lines(_hovered_item_id)
+            if _view_state.get("tooltip_item_id") != _hovered_item_id:
+                _view_state["tooltip_item_id"] = _hovered_item_id
+                dpg.set_value("item_tooltip_text", "\n".join(lines))
+            else:
+                _view_state["tooltip_item_id"] = _hovered_item_id
+            try:
+                mx, my = dpg.get_mouse_pos()
+                ox, oy = 15, 10
+                tx, ty = mx + ox, my + oy
+                vp_w = dpg.get_viewport_width()
+                vp_h = dpg.get_viewport_height()
+                tw, th = 220, max(20, len(lines) * 18)
+                if tx + tw > vp_w:
+                    tx = vp_w - tw
+                if ty + th > vp_h:
+                    ty = vp_h - th
+                if tx < 0:
+                    tx = 0
+                if ty < 0:
+                    ty = 0
+                dpg.set_item_pos("item_tooltip_win", (tx, ty))
+                dpg.show_item("item_tooltip_win")
+            except Exception:
+                dpg.hide_item("item_tooltip_win")
+        elif _view_state.get("tooltip_item_id") is not None and _in_inv_area:
+            # Still over equip/bag but slot check failed this frame: keep showing, don't start hide timer
+            try:
+                dpg.show_item("item_tooltip_win")
+            except Exception:
+                pass
+        elif not _in_inv_area:
+            # Left the drawlists: count frames and hide after delay
+            hide_count = _view_state.get("tooltip_hide_count", 0) + 1
+            _view_state["tooltip_hide_count"] = hide_count
+            if hide_count >= _TOOLTIP_HIDE_DELAY_FRAMES:
+                _view_state["tooltip_item_id"] = None
+                dpg.hide_item("item_tooltip_win")
+            elif _view_state.get("tooltip_item_id") is not None:
+                try:
+                    dpg.show_item("item_tooltip_win")
+                except Exception:
+                    pass
 
         # ── vault storage (from VAULTINFO) ────────────────────────────────────
         vault_items = _snapshot.get("vault")
@@ -1236,15 +1916,14 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                 else:
                     x, y = float(my.get("x", 0)), float(my.get("y", 0))
                     radius = _DEBUG_NEARBY_RADIUS
-                    # Group by object type: type -> list of full object data
-                    by_type = {}
-                    # Process portals (include full portal data)
+                    # Portals: type -> list of portal data
+                    portal_types = {}
                     for p in (_snapshot.get("portals") or []):
                         px, py = float(p.get("x", 0)), float(p.get("y", 0))
                         if math.hypot(px - x, py - y) <= radius:
                             otype = p.get("objectType", p.get("type", "?"))
                             label = (p.get("label") or "").strip() or "Portal"
-                            by_type.setdefault(otype, []).append({
+                            portal_types.setdefault(otype, []).append({
                                 "objectId": p.get("objectId", "?"),
                                 "label": label,
                                 "x": px, "y": py,
@@ -1254,93 +1933,114 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                                 "numPlayers": p.get("numPlayers"),
                                 "maxPlayers": p.get("maxPlayers"),
                             })
-                    # Process other objects
+                    # Objects: bucket by category (Pet, Projectile, Container, Enemy, Other)
+                    type_groups = _snapshot.get("object_type_groups") or {}
+                    by_category = {"Pets": [], "Projectiles": [], "Containers": [], "Enemies": [], "Other": []}
                     for o in (_snapshot.get("objects") or []):
                         ox, oy = float(o.get("x", 0)), float(o.get("y", 0))
-                        if math.hypot(ox - x, oy - y) <= radius:
-                            otype = o.get("type", "?")
-                            by_type.setdefault(otype, []).append({
-                                "objectId": o.get("objectId", "?"),
-                                "label": None,
-                                "x": ox, "y": oy,
-                                "is_portal": False,
-                            })
-                    # Create a hash of current data to detect changes
+                        if math.hypot(ox - x, oy - y) > radius:
+                            continue
+                        raw_type = o.get("type", 0)
+                        try:
+                            otype = int(raw_type) if isinstance(raw_type, int) else int(str(raw_type), 16)
+                        except (ValueError, TypeError):
+                            otype = 0
+                        obj_data = {
+                            "objectId": o.get("objectId", "?"),
+                            "label": None,
+                            "x": ox, "y": oy,
+                            "type": otype,
+                        }
+                        assigned = False
+                        for group in ("Pet", "Player", "Projectile", "Container", "Enemy"):
+                            if otype in (type_groups.get(group) or []):
+                                key = group + "s" if group != "Pet" else "Pets"
+                                if key == "Players":
+                                    continue
+                                by_category[key].append(obj_data)
+                                assigned = True
+                                break
+                        if not assigned:
+                            by_category["Other"].append(obj_data)
+                    # Hash for cache
                     hash_parts = []
-                    for otype in sorted(by_type.keys(), key=lambda t: str(t).lower()):
-                        items = by_type[otype]
-                        oids = sorted([str(obj.get("objectId", "?")) for obj in items])
-                        hash_parts.append("{}:{}".format(otype, ",".join(oids)))
+                    for otype in sorted(portal_types.keys(), key=lambda t: str(t).lower()):
+                        items = portal_types[otype]
+                        hash_parts.append("p:{}:{}".format(otype, ",".join(sorted([str(obj.get("objectId", "?")) for obj in items]))))
+                    for cat in ("Pets", "Projectiles", "Containers", "Enemies", "Other"):
+                        for obj in by_category[cat]:
+                            hash_parts.append("{}:{}:{}".format(cat, obj.get("type"), obj.get("objectId", "?")))
                     current_hash = hash("|".join(hash_parts)) if hash_parts else "empty"
-                    # Rebuild only when first opened or user clicked Refresh (cache cleared); not on data change
                     if just_opened or not _objects_tree_built_once or _objects_tree_cache_hash is None:
                         _objects_tree_cache_hash = current_hash
                         dpg.delete_item("debug_objects_tree_container", children_only=True)
-                        if by_type:
+                        has_any = portal_types or any(by_category[k] for k in by_category)
+                        if has_any:
                             search_str = (dpg.get_value("objects_search_input") or "").strip().lower()
+                            added_any_node = False
+
                             def _type_matches(otype, type_label):
                                 if not search_str:
                                     return True
                                 return search_str in str(otype).lower() or search_str in (type_label or "").lower()
 
-                            portal_types = {k: v for k, v in by_type.items() if v and v[0].get("is_portal")}
-                            other_types = {k: v for k, v in by_type.items() if not (v and v[0].get("is_portal"))}
-                            if search_str:
-                                portal_types = {k: v for k, v in portal_types.items() if _type_matches(k, (v[0].get("label") if v else None))}
-                                other_types = {k: v for k, v in other_types.items() if _type_matches(k, (v[0].get("label") if v else None))}
-
-                            # Portals: Portals → object type → objectId → information
+                            # Portals: single group, no sub-types
                             if portal_types:
-                                portals_node = dpg.add_tree_node(parent="debug_objects_tree_container", label="Portals  [{} types]".format(len(portal_types)), leaf=False, default_open=True)
-                                for otype in sorted(portal_types.keys(), key=lambda t: str(t).lower()):
-                                    items = portal_types[otype]
-                                    type_label = items[0].get("label") if items and items[0].get("label") else None
-                                    count = len(items)
-                                    is_nexus_portal = (str(otype) == "1810")
-                                    if type_label:
-                                        header_label = "Type {} ({})  [{}]".format(otype, type_label, count)
-                                    else:
-                                        header_label = "Type {}  [{}]".format(otype, count)
-                                    type_node = dpg.add_tree_node(parent=portals_node, label=header_label, leaf=False, default_open=False)
-                                    sorted_items = sorted(items, key=lambda obj: str(obj.get("objectId", "")).lower())
-                                    for obj in sorted_items:
-                                        oid = obj.get("objectId", "?")
-                                        label = obj.get("label")
-                                        obj_x, obj_y = obj.get("x", 0), obj.get("y", 0)
-                                        obj_label = "objectId: {}  ({})".format(oid, label) if label else "objectId: {}".format(oid)
-                                        with dpg.tree_node(parent=type_node, label=obj_label, leaf=False, default_open=False):
+                                if search_str:
+                                    portal_types = {k: v for k, v in portal_types.items() if _type_matches(k, (v[0].get("label") if v else None))}
+                                if portal_types:
+                                    added_any_node = True
+                                    portals_node = dpg.add_tree_node(parent="debug_objects_tree_container", label="Portals  [{} types]".format(len(portal_types)), leaf=False, default_open=True)
+                                    for otype in sorted(portal_types.keys(), key=lambda t: str(t).lower()):
+                                        items = portal_types[otype]
+                                        type_label = items[0].get("label") if items and items[0].get("label") else None
+                                        count = len(items)
+                                        is_nexus_portal = (str(otype) == "1810")
+                                        header_label = "Type {} ({})  [{}]".format(otype, type_label, count) if type_label else "Type {}  [{}]".format(otype, count)
+                                        type_node = dpg.add_tree_node(parent=portals_node, label=header_label, leaf=False, default_open=False)
+                                        for obj in sorted(items, key=lambda o: str(o.get("objectId", "")).lower()):
+                                            oid, label, obj_x, obj_y = obj.get("objectId", "?"), obj.get("label"), obj.get("x", 0), obj.get("y", 0)
+                                            obj_label = "objectId: {}  ({})".format(oid, label) if label else "objectId: {}".format(oid)
+                                            with dpg.tree_node(parent=type_node, label=obj_label, leaf=False, default_open=False):
+                                                dpg.add_text(default_value="Position: x={:.2f}, y={:.2f}".format(obj_x, obj_y), color=_C_SUBTEXT)
+                                                if is_nexus_portal and obj.get("is_portal"):
+                                                    dpg.add_text(default_value="--- Portal Details ---", color=_C_HDR)
+                                                    if obj.get("cat"):
+                                                        dpg.add_text(default_value="Category: {}".format(obj.get("cat")), color=_C_SUBTEXT)
+                                                    if obj.get("img"):
+                                                        dpg.add_text(default_value="Image: {}".format(obj.get("img")), color=_C_SUBTEXT)
+                                                    if obj.get("numPlayers") is not None:
+                                                        dpg.add_text(default_value="Players: {}/{}".format(obj.get("numPlayers"), obj.get("maxPlayers", 85)), color=_C_SUBTEXT)
+                                                    if obj.get("maxPlayers"):
+                                                        dpg.add_text(default_value="Max Players: {}".format(obj.get("maxPlayers")), color=_C_SUBTEXT)
+
+                            # Pets, Projectiles, Containers, Enemies, Other: each its own dropdown
+                            object_type_names = _snapshot.get("object_type_names") or {}
+                            group_order = ("Pets", "Projectiles", "Containers", "Enemies", "Other")
+                            for group_name in group_order:
+                                items = by_category[group_name]
+                                if search_str:
+                                    items = [o for o in items if _type_matches(o.get("type"), object_type_names.get(o.get("type")) or o.get("label"))]
+                                if not items:
+                                    continue
+                                added_any_node = True
+                                by_type_in_cat = {}
+                                for o in items:
+                                    otype = o.get("type", 0)
+                                    by_type_in_cat.setdefault(otype, []).append(o)
+                                n_types = len(by_type_in_cat)
+                                group_node = dpg.add_tree_node(parent="debug_objects_tree_container", label="{}  [{} types]".format(group_name, n_types), leaf=False, default_open=False)
+                                for otype in sorted(by_type_in_cat.keys(), key=lambda t: str(t).lower()):
+                                    type_items = by_type_in_cat[otype]
+                                    type_name = object_type_names.get(otype) or object_type_names.get(str(otype)) or ""
+                                    type_label = "Type {} ({})  [{}]".format(otype, type_name, len(type_items)) if type_name else "Type {}  [{}]".format(otype, len(type_items))
+                                    type_node = dpg.add_tree_node(parent=group_node, label=type_label, leaf=False, default_open=False)
+                                    for obj in sorted(type_items, key=lambda o: str(o.get("objectId", "")).lower()):
+                                        oid, obj_x, obj_y = obj.get("objectId", "?"), obj.get("x", 0), obj.get("y", 0)
+                                        with dpg.tree_node(parent=type_node, label="objectId: {}".format(oid), leaf=False, default_open=False):
                                             dpg.add_text(default_value="Position: x={:.2f}, y={:.2f}".format(obj_x, obj_y), color=_C_SUBTEXT)
-                                            if is_nexus_portal and obj.get("is_portal"):
-                                                dpg.add_text(default_value="--- Portal Details ---", color=_C_HDR)
-                                                if obj.get("cat"):
-                                                    dpg.add_text(default_value="Category: {}".format(obj.get("cat")), color=_C_SUBTEXT)
-                                                if obj.get("img"):
-                                                    dpg.add_text(default_value="Image: {}".format(obj.get("img")), color=_C_SUBTEXT)
-                                                if obj.get("numPlayers") is not None:
-                                                    dpg.add_text(default_value="Players: {}/{}".format(obj.get("numPlayers"), obj.get("maxPlayers", 85)), color=_C_SUBTEXT)
-                                                if obj.get("maxPlayers"):
-                                                    dpg.add_text(default_value="Max Players: {}".format(obj.get("maxPlayers")), color=_C_SUBTEXT)
 
-                            # Other objects: object type (top) → objectId → information
-                            for otype in sorted(other_types.keys(), key=lambda t: str(t).lower()):
-                                items = other_types[otype]
-                                type_label = items[0].get("label") if items and items[0].get("label") else None
-                                count = len(items)
-                                if type_label:
-                                    header_label = "Type {} ({})  [{}]".format(otype, type_label, count)
-                                else:
-                                    header_label = "Type {}  [{}]".format(otype, count)
-                                type_node = dpg.add_tree_node(parent="debug_objects_tree_container", label=header_label, leaf=False, default_open=False)
-                                sorted_items = sorted(items, key=lambda obj: str(obj.get("objectId", "")).lower())
-                                for obj in sorted_items:
-                                    oid = obj.get("objectId", "?")
-                                    label = obj.get("label")
-                                    obj_x, obj_y = obj.get("x", 0), obj.get("y", 0)
-                                    obj_label = "objectId: {}  ({})".format(oid, label) if label else "objectId: {}".format(oid)
-                                    with dpg.tree_node(parent=type_node, label=obj_label, leaf=False, default_open=False):
-                                        dpg.add_text(default_value="Position: x={:.2f}, y={:.2f}".format(obj_x, obj_y), color=_C_SUBTEXT)
-
-                            if not portal_types and not other_types:
+                            if has_any and not added_any_node:
                                 dpg.add_text(parent="debug_objects_tree_container", default_value="(no objects match filter)" if search_str else "(no objects within {} tiles)".format(radius), color=_C_SUBTEXT)
                         else:
                             dpg.add_text(parent="debug_objects_tree_container", default_value="(no objects within {} tiles)".format(radius), color=_C_SUBTEXT)
@@ -1373,7 +2073,10 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                 down_now = set()
                 for k in _SCANNABLE_KEYS:
                     try:
-                        if dpg.is_key_down(k):
+                        if k in _MOUSE_BUTTONS:
+                            if dpg.is_mouse_button_down(k):
+                                down_now.add(k)
+                        elif dpg.is_key_down(k):
                             down_now.add(k)
                     except Exception:
                         pass
@@ -1382,70 +2085,199 @@ def _run_inner(pyrelay_root: str, resources_root: str):
                 if newly_down:
                     key_choice = next(iter(newly_down))
                     _KEYBINDS[_KEYBIND_LISTENING] = key_choice
-                    dpg.set_value(f"kb_btn_{_KEYBIND_LISTENING}", _key_display(key_choice))
+                    try:
+                        dpg.configure_item(f"kb_btn_{_KEYBIND_LISTENING}", label=_key_display(key_choice))
+                    except Exception:
+                        pass
                     _KEYBIND_LISTENING = None
             else:
+                if _KEYBIND_LISTENING is not None:
+                    try:
+                        dpg.configure_item(
+                            f"kb_btn_{_KEYBIND_LISTENING}",
+                            label=_key_display(_KEYBINDS.get(_KEYBIND_LISTENING, 0)),
+                        )
+                    except Exception:
+                        pass
+                    _KEYBIND_LISTENING = None
                 _KEYBIND_PREV_DOWN = set()
         except Exception:
             _KEYBIND_LISTENING = None
             _KEYBIND_PREV_DOWN = set()
 
-        # ── cheats sync when Cheats tab is active (only when visible, not every frame) ─
+        # ── cheats: sync checkboxes from backend only when the Cheats tab first becomes visible ─
+        # (never overwrite while the tab is open, so user toggles stick and UI matches backend when opening)
         try:
-            if _cheat_flags is not None and dpg.is_item_visible("cheats_tab"):
+            cheats_visible = _cheat_flags is not None and dpg.is_item_visible("cheats_tab")
+            was_visible = _view_state.get("cheats_tab_was_visible", False)
+            if cheats_visible and not was_visible:
                 for key in ("autonexus", "autoability", "autododge", "autoloot",
-                            "projectileNoclip", "follow", "ctrl_teleport"):
+                            "projectileNoclip", "follow", "ctrl_teleport", "noclip"):
                     tag = f"cheat_{key}"
                     if dpg.does_item_exist(tag):
                         try:
-                            backend_val = _cheat_flags.flags.get(key, False)
-                            dpg.set_value(tag, backend_val)
+                            dpg.set_value(tag, _cheat_flags.flags.get(key, False))
                         except Exception:
                             pass
+                if dpg.does_item_exist("cheat_warp_safe_radius"):
+                    try:
+                        dpg.set_value("cheat_warp_safe_radius",
+                                      _cheat_flags.get_value("warp_safe_radius", 1.8))
+                    except Exception:
+                        pass
+            _view_state["cheats_tab_was_visible"] = cheats_visible
+        except Exception:
+            _view_state["cheats_tab_was_visible"] = False
+
+        # ── map drag / CTRL-warp / click-to-fire ───────────────────────────────
+        ctrl_held = (dpg.is_key_down(dpg.mvKey_LControl) or
+                     dpg.is_key_down(dpg.mvKey_RControl))
+        fire_btn = _KEYBINDS.get("fire", dpg.mvMouseButton_Left)
+        left_down = dpg.is_mouse_button_down(dpg.mvMouseButton_Left)
+        right_down = dpg.is_mouse_button_down(dpg.mvMouseButton_Right)
+        middle_down = dpg.is_mouse_button_down(dpg.mvMouseButton_Middle)
+        if left_down:
+            current_btn = dpg.mvMouseButton_Left
+        elif right_down:
+            current_btn = dpg.mvMouseButton_Right
+        elif middle_down:
+            current_btn = dpg.mvMouseButton_Middle
+        else:
+            current_btn = None
+        left_just_pressed = left_down and not _view_state.get("last_left_down", False)
+        _view_state["last_left_down"] = left_down
+
+        # CTRL teleport: use checkbox as source of truth (UI may be toggled before backend sync)
+        ctrl_teleport_enabled = False
+        if _cheat_flags is not None:
+            ctrl_teleport_enabled = _cheat_flags.flags.get("ctrl_teleport", False)
+        try:
+            if dpg.does_item_exist("cheat_ctrl_teleport") and dpg.get_value("cheat_ctrl_teleport"):
+                ctrl_teleport_enabled = True
         except Exception:
             pass
 
-        # ── map drag / CTRL-warp ──────────────────────────────────────────────
-        ctrl_held = (dpg.is_key_down(dpg.mvKey_LControl) or
-                     dpg.is_key_down(dpg.mvKey_RControl))
-        if dpg.is_item_hovered(_MAP_DL):
-            if dpg.is_mouse_button_down(dpg.mvMouseButton_Left):
-                mx, my2 = dpg.get_mouse_pos()
-                if ctrl_held:
-                    if (
-                        _pending_actions is not None
-                        and _cheat_flags is not None
-                        and _cheat_flags.flags.get("ctrl_teleport", False)
-                        and not _view_state.get("ctrl_warp_sent", False)
-                    ):
-                        try:
-                            dl_rect = dpg.get_item_rect_min(_MAP_DL)
-                            lx = mx - dl_rect[0]
-                            ly = my2 - dl_rect[1]
-                            cw, ch = float(_canvas_size[0]), float(_canvas_size[1])
-                            wx = _view_state["view_offset_x"] + (lx - cw / 2) / _view_state["scale"]
-                            wy = _view_state["view_offset_y"] + (ly - ch / 2) / _view_state["scale"]
-                            _pending_actions.set_pending_warp(wx, wy)
-                            _view_state["ctrl_warp_sent"] = True
-                        except Exception:
-                            pass
-                    _view_state["dragging"] = False
+        map_hovered = dpg.is_item_hovered(_MAP_DL)
+        # Mouse inside map rect (fallback when hover is lost e.g. with Ctrl held)
+        mouse_on_map = False
+        try:
+            mx_tmp, my_tmp = dpg.get_mouse_pos()
+            rmin = dpg.get_item_rect_min(_MAP_DL)
+            rmax = dpg.get_item_rect_max(_MAP_DL)
+            if len(rmin) >= 2 and len(rmax) >= 2:
+                mouse_on_map = (rmin[0] <= mx_tmp <= rmax[0] and rmin[1] <= my_tmp <= rmax[1])
+        except Exception:
+            pass
+
+        # Ctrl+click on equip/bag slot with item → drop immediately (no drag)
+        if left_just_pressed and ctrl_held and _pending_actions is not None:
+            if dpg.is_item_hovered(_EQUIP_DL):
+                eq_inp = _snapshot.get("equipment") or [None] * 4
+                slot, has = _get_slot_under_cursor(_EQUIP_DL, eq_inp, 4, _EQ_SLOT, 0)
+                if has and slot is not None:
+                    _pending_actions.set_pending_inv_drop(slot)
+            elif dpg.is_item_hovered(_BAG_DL):
+                inv_inp = _snapshot.get("inventory") or [None] * 24
+                bag_inp = inv_inp[_current_bag * 8 : _current_bag * 8 + 8]
+                slot, has = _get_slot_under_cursor(_BAG_DL, bag_inp, 4, _SLOT, 4 + _current_bag * 8)
+                if has and slot is not None:
+                    _pending_actions.set_pending_inv_drop(slot)
+
+        # Start inv-drop drag: left down on equipment or bag slot with item (no Ctrl)
+        if left_down and not ctrl_held and _view_state.get("inv_drag_slot") is None:
+            if dpg.is_item_hovered(_EQUIP_DL):
+                eq = _snapshot.get("equipment") or [None] * 4
+                slot, has = _get_slot_under_cursor(_EQUIP_DL, eq, 4, _EQ_SLOT, 0)
+                if has and slot is not None:
+                    _view_state["inv_drag_slot"] = slot
+            elif dpg.is_item_hovered(_BAG_DL):
+                inv = _snapshot.get("inventory") or [None] * 24
+                bag_items = inv[_current_bag * 8 : _current_bag * 8 + 8]
+                slot, has = _get_slot_under_cursor(_BAG_DL, bag_items, 4, _SLOT, 4 + _current_bag * 8)
+                if has and slot is not None:
+                    _view_state["inv_drag_slot"] = slot
+
+        if map_hovered or mouse_on_map:
+            if current_btn is not None:
+                # If user is dragging an item for inv-drop, don't pan or record press
+                if _view_state.get("inv_drag_slot") is not None:
+                    pass
                 else:
-                    _view_state["ctrl_warp_sent"] = False
-                    if _view_state["dragging"]:
-                        dx = (mx - _view_state["last_mouse_x"]) / _view_state["scale"]
-                        dy = (my2 - _view_state["last_mouse_y"]) / _view_state["scale"]
-                        _view_state["view_offset_x"] -= dx
-                        _view_state["view_offset_y"] -= dy
-                    _view_state["dragging"]     = True
-                    _view_state["last_mouse_x"] = mx
-                    _view_state["last_mouse_y"] = my2
+                    mx, my2 = dpg.get_mouse_pos()
+                    if ctrl_held and current_btn == dpg.mvMouseButton_Left:
+                        if (
+                            _pending_actions is not None
+                            and ctrl_teleport_enabled
+                            and not _view_state.get("ctrl_warp_sent", False)
+                        ):
+                            try:
+                                dl_rect = dpg.get_item_rect_min(_MAP_DL)
+                                lx = mx - dl_rect[0]
+                                ly = my2 - dl_rect[1]
+                                cw, ch = float(_canvas_size[0]), float(_canvas_size[1])
+                                wx = _view_state["view_offset_x"] + (lx - cw / 2) / _view_state["scale"]
+                                wy = _view_state["view_offset_y"] + (ly - ch / 2) / _view_state["scale"]
+                                # Send actual click position; backend chains 1.8-tile steps until we get there
+                                _pending_actions.set_pending_warp(wx, wy)
+                                _view_state["ctrl_warp_sent"] = True
+                            except Exception:
+                                pass
+                        _view_state["dragging"] = False
+                    else:
+                        _view_state["ctrl_warp_sent"] = False
+                        if not _view_state.get("dragging"):
+                            _view_state["press_x"] = mx
+                            _view_state["press_y"] = my2
+                            _view_state["press_button"] = current_btn
+                        if current_btn == dpg.mvMouseButton_Left and not ctrl_held:
+                            if _view_state["dragging"]:
+                                dx = (mx - _view_state["last_mouse_x"]) / _view_state["scale"]
+                                dy = (my2 - _view_state["last_mouse_y"]) / _view_state["scale"]
+                                _view_state["view_offset_x"] -= dx
+                                _view_state["view_offset_y"] -= dy
+                        _view_state["dragging"] = True
+                        _view_state["last_mouse_x"] = mx
+                        _view_state["last_mouse_y"] = my2
             else:
+                # Mouse released: commit inv-drop if we were dragging onto map
+                inv_drag = _view_state.get("inv_drag_slot")
+                if inv_drag is not None:
+                    if _pending_actions is not None:
+                        _pending_actions.set_pending_inv_drop(inv_drag)
+                    _view_state["inv_drag_slot"] = None
+                was_dragging = _view_state.get("dragging", False)
                 _view_state["dragging"] = False
                 _view_state["ctrl_warp_sent"] = False
+                # Click (no drag) with fire keybind → shoot toward mouse
+                if was_dragging and _pending_actions is not None:
+                    press_button = _view_state.get("press_button")
+                    if press_button == fire_btn:
+                        press_x = _view_state.get("press_x")
+                        press_y = _view_state.get("press_y")
+                        if press_x is not None and press_y is not None:
+                            dx = _view_state["last_mouse_x"] - press_x
+                            dy = _view_state["last_mouse_y"] - press_y
+                            if math.hypot(dx, dy) < 8:
+                                try:
+                                    dl_rect = dpg.get_item_rect_min(_MAP_DL)
+                                    lx = _view_state["last_mouse_x"] - dl_rect[0]
+                                    ly = _view_state["last_mouse_y"] - dl_rect[1]
+                                    cw, ch = float(_canvas_size[0]), float(_canvas_size[1])
+                                    wx = _view_state["view_offset_x"] + (lx - cw / 2) / _view_state["scale"]
+                                    wy = _view_state["view_offset_y"] + (ly - ch / 2) / _view_state["scale"]
+                                    my = _snapshot.get("my_pos")
+                                    if my is not None:
+                                        my_x = float(my.get("x", 0)) + 0.5
+                                        my_y = float(my.get("y", 0)) + 0.5
+                                        angle = math.atan2(wy - my_y, wx - my_x)
+                                        _pending_actions.set_pending_shoot_angle(angle)
+                                except Exception:
+                                    pass
         else:
             _view_state["dragging"] = False
             _view_state["ctrl_warp_sent"] = False
+            if current_btn is None:
+                _view_state["inv_drag_slot"] = None  # cancel inv-drop drag when release outside map
 
         # ── zoom ──────────────────────────────────────────────────────────────
         if dpg.is_item_hovered(_MAP_DL) and _mouse_wheel_delta != 0:

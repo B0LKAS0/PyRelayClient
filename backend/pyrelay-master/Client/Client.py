@@ -2,6 +2,7 @@ import time
 import math
 import requests
 import re
+import xml.etree.ElementTree as ET
 
 from Helpers.Random import Random
 from Networking.SocketManager import SocketManager
@@ -52,6 +53,7 @@ class Client:
         self.move_dir = {"x": 0.0, "y": 0.0}  # normalized movement direction from keys
         # Server correction target - for smoothing out GOTO snaps
         self.goto_target = None
+        self.noclip = False  # synced from CheatFlags each tick
         self.objectId = -1
         self.connectedTime = -1
         self.random = Random()
@@ -78,6 +80,15 @@ class Client:
         # Shared pathfinding state — tile_map, obj_map, nowalk/sink sets etc.
         # Used by FollowPlugin, AutoDodgePlugin, etc.
         self.pf_state = create_pathfinding_state()
+
+        # object_types: objectId -> objectType (built from UPDATE newObjs/drops). Used by AutoDodgePlugin.
+        self.object_types = {}
+        # projectile_data: objectType -> {projectile_id -> ProjectileData} from objects.xml. Used by AutoDodgePlugin, AutoNexusPlugin.
+        try:
+            from Helpers.ObjectData import parse_objects
+            self.projectile_data = parse_objects()
+        except Exception:
+            self.projectile_data = {}
 
     def getToken(self, accInfo):
         self.guid = accInfo["guid"]
@@ -137,24 +148,86 @@ class Client:
             print(self.guid, "got invalid credentials")
             self.active = False
             return
+        # Parse /char/list XML for character IDs + details (class, level, etc.)
         try:
-            charInfo = re.findall(r'<Chars nextCharId="(\d+)" maxNumChars="(\d+)">', r.text)[0]
-            chars = re.findall(r'<Char id="(\d+)">', r.text)
-        except IndexError:
-            print(r.text)
-            self.active = False
-            return
-        
-        self.charData.nextCharId = int(charInfo[0])
-        self.charData.maxNumChars = int(charInfo[1])
-        if len(chars) > 0:
-            self.charData.charIds = [int(i) for i in chars]
-            self.charData.currentCharId = int(chars[0])
-        else:
-            self.charData.charIds = [self.charData.nextCharId]
-            self.charData.currentCharId = self.charData.nextCharId
-            self.charData.nextCharId += 1
-            self.needsNewChar = True
+            root = ET.fromstring(r.text)
+            chars_node = root if root.tag == "Chars" else root.find(".//Chars")
+            if chars_node is None:
+                raise ValueError("Missing <Chars> in /char/list response")
+
+            try:
+                self.charData.nextCharId = int(chars_node.attrib.get("nextCharId", "-1"))
+                self.charData.maxNumChars = int(chars_node.attrib.get("maxNumChars", "-1"))
+            except Exception:
+                pass
+
+            infos = {}
+            ids = []
+
+            def _int_text(node, tag, default=0):
+                t = node.findtext(tag)
+                try:
+                    return int(t) if t is not None else default
+                except Exception:
+                    return default
+
+            for ch in chars_node.findall("Char"):
+                try:
+                    cid = int(ch.attrib.get("id", "-1"))
+                except Exception:
+                    continue
+                if cid < 0:
+                    continue
+                ids.append(cid)
+
+                info = {}
+                info["classType"] = _int_text(ch, "ObjectType", 0)
+                info["level"] = _int_text(ch, "Level", 0)
+                info["fame"] = _int_text(ch, "CurrentFame", _int_text(ch, "Fame", 0))
+                info["exp"] = _int_text(ch, "Exp", 0)
+
+                eq = (ch.findtext("Equipment") or "").strip()
+                if eq:
+                    try:
+                        info["equipment"] = [int(x) for x in eq.split(",") if x.strip() != ""]
+                    except Exception:
+                        info["equipment"] = []
+
+                infos[cid] = info
+
+            self.charData.charIds = ids
+            self.charData.charInfoById = infos
+
+            if ids:
+                self.charData.currentCharId = int(ids[0])
+            else:
+                # No chars on account: preserve old behavior (create one)
+                if self.charData.nextCharId >= 0:
+                    self.charData.charIds = [self.charData.nextCharId]
+                    self.charData.currentCharId = self.charData.nextCharId
+                    self.charData.nextCharId += 1
+                self.needsNewChar = True
+
+        except Exception:
+            # Fallback to old regex-only parsing
+            try:
+                charInfo = re.findall(r'<Chars nextCharId="(\d+)" maxNumChars="(\d+)">', r.text)[0]
+                chars = re.findall(r'<Char id="(\d+)">', r.text)
+            except IndexError:
+                print(r.text)
+                self.active = False
+                return
+
+            self.charData.nextCharId = int(charInfo[0])
+            self.charData.maxNumChars = int(charInfo[1])
+            if len(chars) > 0:
+                self.charData.charIds = [int(i) for i in chars]
+                self.charData.currentCharId = int(chars[0])
+            else:
+                self.charData.charIds = [self.charData.nextCharId]
+                self.charData.currentCharId = self.charData.nextCharId
+                self.charData.nextCharId += 1
+                self.needsNewChar = True
         
         if not "TDone" in r.text:
             self.gameId = GameId.tutorial
@@ -262,6 +335,9 @@ class Client:
     def updateFrameTime(self):
         if self.pos is None:
             return
+        # When noclip is on, never interpolate toward server correction
+        if self.noclip:
+            self.goto_target = None
         time = self.getTime()
         diff = max(0, time - self.lastFrameTime)
         
@@ -328,11 +404,14 @@ class Client:
         speed = self.getSpeed(time_diff)
         dx = self.move_dir["x"] * speed
         dy = self.move_dir["y"] * speed
-        
-        # Check collision at target position
         target_x = self.pos.x + dx
         target_y = self.pos.y + dy
-        
+
+        if self.noclip:
+            self.pos.x = target_x
+            self.pos.y = target_y
+            return
+
         # Try full movement first
         if self._can_move_to(target_x, target_y):
             self.pos.x = target_x
@@ -341,13 +420,16 @@ class Client:
             # Try sliding: X-only movement
             if abs(dx) > 0.001 and self._can_move_to(target_x, self.pos.y):
                 self.pos.x = target_x
-            # Try sliding: Y-only movement  
+            # Try sliding: Y-only movement
             if abs(dy) > 0.001 and self._can_move_to(self.pos.x, target_y):
                 self.pos.y = target_y
                 
     def _can_move_to(self, x, y):
         """Check if position (x,y) is walkable based on tile collision."""
         try:
+            import Plugins.CheatFlags as CheatFlags
+            if CheatFlags.flags.get("noclip", False):
+                return True
             pf = self.pf_state
             tx, ty = int(x), int(y)
             tile_type = pf.tile_map.get((tx, ty))
@@ -366,6 +448,16 @@ class Client:
 
     def moveTo(self, target, time):
         speed = self.getSpeed(time)
+        if self.noclip:
+            if self.pos.dist(target) > speed:
+                angle = math.atan2(target.y - self.pos.y, target.x - self.pos.x)
+                self.pos.x = self.pos.x + math.cos(angle) * speed
+                self.pos.y = self.pos.y + math.sin(angle) * speed
+            else:
+                self.pos.x = target.x
+                self.pos.y = target.y
+                self.nextPos.pop(0)
+            return
         if self.pos.dist(target) > speed:
             angle = math.atan2(target.y-self.pos.y, target.x-self.pos.x)
             self.walkTo(self.pos + (math.cos(angle) * speed, math.sin(angle) * speed))
@@ -408,12 +500,8 @@ class Client:
         shootPacket = PacketHelper.createPacket("PLAYERSHOOT")
         shootPacket.time = time
         shootPacket.containerType = self.playerData.inv[0]
-        shootPacket.ownerId = self.objectId
-        shootPacket.projectileId = 0
-        shootPacket.isBurst = False
-        shootPacket.patternIndex = -1
-        shootPacket.attackType = 0
-        # Server verifies distance(startingPos, pos) < threshold — both must be player position
+        shootPacket.shotId = 0
+        # Server verifies distance(shotPos, pos) < threshold — both must be player position
         shootPacket.shotPos.x = self.pos.x
         shootPacket.shotPos.y = self.pos.y
         shootPacket.pos.x = self.pos.x
@@ -428,6 +516,7 @@ class Client:
 
         for i in range(weapon.numProjectiles):
             shootPacket.bulletId = self.getBulletId()
+            shootPacket.burstId = i
             shootPacket.angle = angle
             if arcRads > 0:
                 angle += arcRads
@@ -458,6 +547,9 @@ class Client:
         gotoAck_packet.time = self.lastFrameTime
         self.send(gotoAck_packet)
         if packet.objectId == self.objectId:
+            # When noclip is on, ignore server corrections so we stay where we want.
+            if self.noclip:
+                return
             # Instead of snapping (which causes jumps), set a correction target
             # that we'll smoothly interpolate toward in updateFrameTime
             from Data.WorldPosData import WorldPosData
@@ -477,11 +569,33 @@ class Client:
         if self.needsNewChar:
             print("Creating new char")
             create_packet = PacketHelper.createPacket("CREATE")
-            create_packet.classType = Classes.WIZARD
-            create_packet.skinType = 0
-            create_packet.isChallenger = 0
+            params = getattr(self, "createCharParams", None) or {}
+            try:
+                create_packet.classType = int(params.get("classType", Classes.WIZARD))
+            except Exception:
+                create_packet.classType = Classes.WIZARD
+            try:
+                create_packet.skinType = int(params.get("skinType", 0))
+            except Exception:
+                create_packet.skinType = 0
+            try:
+                create_packet.isChallenger = bool(params.get("isChallenger", False))
+            except Exception:
+                create_packet.isChallenger = False
+            try:
+                create_packet.isSeasonal = bool(params.get("isSeasonal", False))
+            except Exception:
+                create_packet.isSeasonal = False
+            try:
+                create_packet.isBonus = bool(params.get("isBonus", False))
+            except Exception:
+                create_packet.isBonus = False
             self.send(create_packet)
             self.needsNewChar = False
+            try:
+                self.createCharParams = {}
+            except Exception:
+                pass
         else:
             load_packet = PacketHelper.createPacket("LOAD")
             load_packet.charId = self.charData.currentCharId
@@ -519,6 +633,11 @@ class Client:
 
     @hook("newTick")
     def onNewTick(self, packet):
+        try:
+            import Plugins.CheatFlags as _cf
+            self.noclip = _cf.flags.get("noclip", False)
+        except Exception:
+            self.noclip = False
         # Send accumulated position records (path) like FameFarm1.
         # Records use CLIENT time; packet.time uses server time.
         move_packet = PacketHelper.createPacket("MOVE")
@@ -541,12 +660,15 @@ class Client:
             self.display_pos = packet.pos.clone()
         updateAck_packet = PacketHelper.createPacket("UPDATEACK")
         self.send(updateAck_packet)
-        for obj in packet.newObjs:
+        for obj in (packet.newObjs or []):
+            self.object_types[obj.status.objectId] = obj.objectType
             if obj.status.objectId == self.objectId:
                 # Parse stats etc., but don't overwrite pos — server position in UPDATE
                 # is often one tick behind and causes "ground moving" / pull-back. We
                 # only accept position correction via GOTO.
                 self.playerData.parse(obj)
+        for oid in (packet.drops or []):
+            self.object_types.pop(oid, None)
 
     @hook("serverPlayerShoot")
     def onServerPlayerShoot(self, packet):

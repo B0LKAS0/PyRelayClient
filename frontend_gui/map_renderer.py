@@ -28,9 +28,12 @@ PLAYER_OTHER = (59, 130, 246, 255)
 NAME_YOU = (34, 197, 94, 255)
 NAME_OTHER = (147, 197, 253, 255)
 RING_YOU = (34, 197, 94, 255)
+ENEMY_DOT = (239, 68, 68, 255)
+BLOCKED_TEXT = (255, 80, 80, 255)
+WALL_TEXT = (245, 158, 11, 255)
 
-# Safe CTRL-teleport radius (world tiles). Adjust until you find the disconnect threshold.
-WARP_SAFE_RADIUS = 20.0
+# Default safe TP radius (overridden by CheatFlags.values["warp_safe_radius"] when set)
+WARP_SAFE_RADIUS_DEFAULT = 1.8
 WARP_RING_COLOR  = (255, 165, 0, 140)   # semi-transparent orange
 
 
@@ -86,6 +89,9 @@ def draw_map(
     tiles = snapshot.get("tiles") or {}
     players = snapshot.get("players") or []
     portals = snapshot.get("portals") or []
+    objects = snapshot.get("objects") or []
+    blocked_tiles = snapshot.get("blocked_tiles") or set()
+    wall_tiles = snapshot.get("wall_tiles") or set()
     my_pos = snapshot.get("my_pos")
     map_size = snapshot.get("map_size") or {}
     mw = max(0, map_size.get("w", 0))
@@ -147,6 +153,20 @@ def draw_map(
                 if show_tile_outlines and ground_texture and rect and len(rect) >= 4:
                     dpg.draw_rectangle(pmin, pmax, color=TILE_OUTLINE_COLOR, thickness=1, parent=drawlist_tag)
 
+    # BLOCKED overlay (tiles that have OccupySquare objects)
+    if blocked_tiles:
+        font_size = max(10, int(0.45 * scale))
+        for ty in range(int(top), int(bottom) + 1):
+            for tx in range(int(left), int(right) + 1):
+                if f"{tx},{ty}" not in blocked_tiles:
+                    continue
+                center = _world_to_screen(tx + 0.5, ty + 0.5, ox, oy, scale, canvas_w, canvas_h)
+                is_wall = f"{tx},{ty}" in wall_tiles
+                label = "WALL" if is_wall else "BLOCKED"
+                color = WALL_TEXT if is_wall else BLOCKED_TEXT
+                dpg.draw_text((center[0] - (font_size * 2.1), center[1] - (font_size * 0.5)),
+                              label, color=color, size=font_size, parent=drawlist_tag)
+
     # Portals
     portal_size = 1.0
     for p in portals:
@@ -178,6 +198,24 @@ def draw_map(
             dpg.draw_text((center[0], text_y_count), count_str, color=PORTAL_LABEL_COLOR, size=font_size, parent=drawlist_tag)
             dpg.draw_text((center[0], text_y_bottom), label, color=PORTAL_LABEL_COLOR, size=max(10, font_size - 1), parent=drawlist_tag)
 
+    # Enemies (red dots for now)
+    try:
+        enemy_types = set((snapshot.get("object_type_groups") or {}).get("Enemy") or [])
+    except Exception:
+        enemy_types = set()
+    if enemy_types and objects:
+        r = max(2, 0.30 * scale)
+        for o in objects:
+            try:
+                if int(o.get("type", -1)) not in enemy_types:
+                    continue
+                ex = float(o.get("x", 0))
+                ey = float(o.get("y", 0))
+                center = _world_to_screen(ex + 0.5, ey + 0.5, ox, oy, scale, canvas_w, canvas_h)
+                dpg.draw_circle(center, r, fill=ENEMY_DOT, parent=drawlist_tag)
+            except Exception:
+                continue
+
     # Players (dots + names)
     for pl in players:
         px = pl.get("x", 0)
@@ -199,10 +237,15 @@ def draw_map(
         center = _world_to_screen(my_pos["x"] + 0.5, my_pos["y"] + 0.5, ox, oy, scale, canvas_w, canvas_h)
         dpg.draw_circle(center, max(3, 0.5 * scale), color=RING_YOU, thickness=max(1, 0.15 * scale), parent=drawlist_tag)
 
-    # Safe warp radius ring — orange dashed-looking circle showing the CTRL-teleport safe zone
+    # Safe warp radius ring — orange circle showing the CTRL-teleport safe step radius (when enabled)
     if my_pos and _cheat_flags_ref is not None and _cheat_flags_ref.flags.get("ctrl_teleport", False):
         center = _world_to_screen(my_pos["x"] + 0.5, my_pos["y"] + 0.5, ox, oy, scale, canvas_w, canvas_h)
-        radius_px = WARP_SAFE_RADIUS * scale
+        radius_tiles = _cheat_flags_ref.get_value("warp_safe_radius", WARP_SAFE_RADIUS_DEFAULT)
+        try:
+            radius_tiles = max(0.25, min(5.0, float(radius_tiles)))
+        except (TypeError, ValueError):
+            radius_tiles = WARP_SAFE_RADIUS_DEFAULT
+        radius_px = radius_tiles * scale
         dpg.draw_circle(center, radius_px, color=WARP_RING_COLOR, thickness=2, parent=drawlist_tag)
 
 
@@ -240,6 +283,7 @@ def draw_minimap(
         dpg.draw_line(a, b, color=(40, 40, 50, 255), thickness=1, parent=drawlist_tag)
 
     players = snapshot.get("players") or []
+    objects = snapshot.get("objects") or []
     my_pos = snapshot.get("my_pos")
     for pl in players:
         px = pl.get("x", 0)
@@ -258,6 +302,23 @@ def draw_minimap(
     if my_pos:
         cx, cy = to_canvas(my_pos["x"] + 0.5, my_pos["y"] + 0.5)
         dpg.draw_circle((cx, cy), 4, color=RING_YOU, thickness=1, parent=drawlist_tag)
+
+    # Enemies on minimap (red dots)
+    try:
+        enemy_types = set((snapshot.get("object_type_groups") or {}).get("Enemy") or [])
+    except Exception:
+        enemy_types = set()
+    if enemy_types and objects:
+        for o in objects:
+            try:
+                if int(o.get("type", -1)) not in enemy_types:
+                    continue
+                ex = float(o.get("x", 0))
+                ey = float(o.get("y", 0))
+                cx, cy = to_canvas(ex + 0.5, ey + 0.5)
+                dpg.draw_circle((cx, cy), 2, fill=ENEMY_DOT, parent=drawlist_tag)
+            except Exception:
+                continue
 
 
 def minimap_hit_to_world(mouse_x: float, mouse_y: float, minimap_w: float, minimap_h: float, map_w: int, map_h: int):

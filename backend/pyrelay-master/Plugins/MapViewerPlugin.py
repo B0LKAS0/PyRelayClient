@@ -231,6 +231,66 @@ def _build_portal_map(path):
     return portal_map
 
 
+def _build_object_type_groups(path):
+    """
+    Parse objects.xml and return type -> group mapping for debug tree.
+    Returns dict: "Pet" | "Player" | "Projectile" | "Container" | "Enemy" -> list of object type ints.
+    """
+    out = {"Pet": [], "Player": [], "Projectile": [], "Container": [], "Enemy": []}
+    try:
+        root = ET.parse(path).getroot()
+    except Exception:
+        return out
+    for obj in root.findall(".//Object"):
+        t = obj.get("type")
+        if not t:
+            continue
+        try:
+            t_int = _hex(t)
+        except (ValueError, TypeError):
+            continue
+        cls = (obj.findtext("Class") or "").strip()
+        has_pet = obj.find("Pet") is not None
+        has_player = obj.find("Player") is not None
+        has_container = obj.find("Container") is not None
+        has_enemy = obj.find("Enemy") is not None
+        if cls == "Pet" or has_pet:
+            out["Pet"].append(t_int)
+        if cls == "Player" or has_player:
+            out["Player"].append(t_int)
+        if cls == "Projectile":
+            out["Projectile"].append(t_int)
+        if cls == "Container" or has_container:
+            out["Container"].append(t_int)
+        if cls == "Enemy" or has_enemy:
+            out["Enemy"].append(t_int)
+    return out
+
+
+def _build_object_type_names(path):
+    """
+    Parse objects.xml and return type_int -> id_string for debug tree display names.
+    Returns dict: int (object type) -> str (id attribute, e.g. "Loot Bag 0").
+    """
+    out = {}
+    try:
+        root = ET.parse(path).getroot()
+    except Exception:
+        return out
+    for obj in root.findall(".//Object"):
+        t = obj.get("type")
+        if not t:
+            continue
+        try:
+            t_int = _hex(t)
+        except (ValueError, TypeError):
+            continue
+        name = (obj.get("id") or obj.findtext("DisplayId") or "").strip()
+        if name:
+            out[t_int] = name
+    return out
+
+
 _ground_tiles_data = _load_ground_tiles_json(GROUND_TILES_JSON_PATH)
 try:
     TILE_INFO = _build_tile_info(TILES_XML_PATH, _ground_tiles_data)
@@ -272,6 +332,18 @@ class _State:
 
 
 STATE = _State()
+
+try:
+    STATE.object_type_groups = _build_object_type_groups(OBJECTS_XML_PATH)
+except Exception as e:
+    print("[MapViewer] object type groups load failed:", e)
+    STATE.object_type_groups = {}
+
+try:
+    STATE.object_type_names = _build_object_type_names(OBJECTS_XML_PATH)
+except Exception as e:
+    print("[MapViewer] object type names load failed:", e)
+    STATE.object_type_names = {}
 
 # In-memory tilemap cache for current session.
 # Keyed by map name (e.g. "Nexus", "Vault", dungeon names). We only persist
@@ -407,6 +479,7 @@ class MapViewerPlugin:
                         pdata = {"x": ox, "y": oy, "name": "", "isYou": (oid == client.objectId),
                                  "hp": 0, "maxHp": 0, "mp": 0, "maxMp": 0,
                                  "level": 0, "fame": 0,
+                                 "atk": 0, "def": 0, "spd": 0, "vit": 0, "wis": 0, "dex": 0,
                                  "eq": [-1, -1, -1, -1]}
                         _PSTAT_MAP = {
                             StatTypes.NAMESTAT:    ("name",  True),
@@ -416,6 +489,12 @@ class MapViewerPlugin:
                             StatTypes.MAXMPSTAT:   ("maxMp", False),
                             StatTypes.LEVELSTAT:   ("level", False),
                             StatTypes.CURRFAMESTAT:("fame",  False),
+                            StatTypes.ATTACKSTAT:  ("atk",   False),
+                            StatTypes.DEFENSESTAT: ("def",   False),
+                            StatTypes.SPEEDSTAT:   ("spd",   False),
+                            StatTypes.VITALITYSTAT:("vit",   False),
+                            StatTypes.WISDOMSTAT:  ("wis",   False),
+                            StatTypes.DEXTERITYSTAT:("dex",  False),
                         }
                         for s in (o.status.stats or []):
                             st = getattr(s, "statType", -1)
@@ -445,7 +524,18 @@ class MapViewerPlugin:
                         }
 
                     else:
-                        STATE.objects[oid] = {"x": ox, "y": oy, "type": otype}
+                        odata = {"x": ox, "y": oy, "type": otype}
+                        # Capture HP/MAXHP for destructible blockers (walls) and other objects.
+                        try:
+                            for s in (o.status.stats or []):
+                                st = getattr(s, "statType", -1)
+                                if st == StatTypes.HPSTAT:
+                                    odata["hp"] = int(getattr(s, "statValue", 0) or 0)
+                                elif st == StatTypes.MAXHPSTAT:
+                                    odata["maxHp"] = int(getattr(s, "statValue", 0) or 0)
+                        except Exception:
+                            pass
+                        STATE.objects[oid] = odata
 
                 for oid in (packet.drops or []):
                     STATE.players.pop(oid, None)
@@ -469,6 +559,12 @@ class MapViewerPlugin:
                     StatTypes.LEVELSTAT:   ("level", False),
                     StatTypes.CURRFAMESTAT:("fame",  False),
                     StatTypes.NAMESTAT:    ("name",  True),
+                    StatTypes.ATTACKSTAT:  ("atk",   False),
+                    StatTypes.DEFENSESTAT: ("def",   False),
+                    StatTypes.SPEEDSTAT:   ("spd",   False),
+                    StatTypes.VITALITYSTAT:("vit",   False),
+                    StatTypes.WISDOMSTAT:  ("wis",   False),
+                    StatTypes.DEXTERITYSTAT:("dex",   False),
                 }
                 for status in (packet.statuses or []):
                     oid = status.objectId
@@ -487,10 +583,20 @@ class MapViewerPlugin:
                                 if "eq" not in STATE.players[oid]:
                                     STATE.players[oid]["eq"] = [-1, -1, -1, -1]
                                 STATE.players[oid]["eq"][idx] = getattr(s, "statValue", -1)
-                    elif pos is not None:
-                        if oid in STATE.objects:
+                    elif oid in STATE.objects:
+                        # Non-player objects: keep position (if present) and update hp/maxHp if sent.
+                        if pos is not None:
                             STATE.objects[oid]["x"] = float(pos.x)
                             STATE.objects[oid]["y"] = float(pos.y)
+                        try:
+                            for s in (getattr(status, "stats", None) or []):
+                                st = getattr(s, "statType", -1)
+                                if st == StatTypes.HPSTAT:
+                                    STATE.objects[oid]["hp"] = int(getattr(s, "statValue", 0) or 0)
+                                elif st == StatTypes.MAXHPSTAT:
+                                    STATE.objects[oid]["maxHp"] = int(getattr(s, "statValue", 0) or 0)
+                        except Exception:
+                            pass
                     elif oid in STATE.portals:
                         num_p, max_p, name_str = _parse_portal_player_count(getattr(status, "stats", None) or [])
                         if num_p is not None:

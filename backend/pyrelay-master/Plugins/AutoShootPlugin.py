@@ -1,17 +1,14 @@
 """
 Plugins/AutoShootPlugin.py
 
-Auto-shoot plugin with correct PLAYERSHOOT packet fields:
+Auto-shoot plugin using PLAYERSHOOT packet fields from the updated protocol:
 
-  isBurst    — True when the equipped weapon has <BurstCount> in objects.xml
-  patternIdx — running byte counter, increments by 1 per volley fired
-  attackType — running byte counter, increments by numProjectiles per volley
+  shotId   — running counter per volley (we use patternIdx), sent as short
+  burstId  — index of projectile within the volley (0 .. numProjectiles-1), byte
+  bulletId — from weapon/character, byte (-1 if no bullet type)
+  containerType — equipped weapon id
 
-Both counters are per-client and wrap at 256 (they are unsigned bytes on the wire).
-These are sequence numbers the server uses to deduplicate shots — they are NOT
-static weapon properties. The XML only tells us whether isBurst should be True.
-
-Controls (private message to the running character):
+Counter patternIdx wraps at 256. Controls (private message to the character):
   autoshoot on / off / (no arg = toggle)
 """
 
@@ -40,9 +37,8 @@ class AutoShootPlugin:
     def __init__(self):
         self.enabledByGuid  = {}
         self.enemiesByGuid  = {}
-        # Per-client running counters (wrap at 256)
+        # Per-client running counter for shotId (wraps at 256)
         self._patternIdx   = {}   # guid -> int
-        self._attackType   = {}   # guid -> int
 
     # -----------------------------------------------------------------------
 
@@ -70,15 +66,9 @@ class AutoShootPlugin:
     def _getPatternIdx(self, client):
         return self._patternIdx.get(client.guid, 0)
 
-    def _getAttackType(self, client):
-        return self._attackType.get(client.guid, 0)
-
     def _advanceCounters(self, client):
-        """Increment both counters by 1 after a volley is fired.
-        Both are sequence numbers that increment once per volley regardless
-        of how many projectiles the weapon fires."""
+        """Increment shotId (patternIdx) by 1 after each volley."""
         self._patternIdx[client.guid] = (self._getPatternIdx(client) + 1) % 256
-        self._attackType[client.guid] = (self._getAttackType(client) + 1) % 256
 
     # -----------------------------------------------------------------------
     # Shoot
@@ -102,9 +92,8 @@ class AutoShootPlugin:
             return False
         client.lastAttackTime = time
 
-        # Read counters BEFORE advancing so first shot uses the current value
+        # Read counter BEFORE advancing so first shot uses the current value
         patternIdx = self._getPatternIdx(client)
-        attackType = self._getAttackType(client)
 
         # Arc spread
         arcRads  = weapon.arcGap * math.pi / 180.0
@@ -119,15 +108,15 @@ class AutoShootPlugin:
             pkt = PacketHelper.createPacket("PLAYERSHOOT")
             pkt.time          = time
             pkt.bulletId      = client.getBulletId()
+            pkt.shotId        = patternIdx
             pkt.containerType = weapon_id
-            pkt.projectileId  = i
+            pkt.unknownByte   = 0
+            pkt.burstId       = i
+            pkt.unknownShort  = -256
             pkt.shotPos       = client.pos.clone()
             pkt.shotPos.x    += math.cos(shotAngle) * 0.3
             pkt.shotPos.y    += math.sin(shotAngle) * 0.3
             pkt.angle         = shotAngle
-            pkt.isBurst       = weapon.isBurst
-            pkt.patternIdx    = patternIdx
-            pkt.attackType    = attackType
             pkt.pos           = client.pos.clone()
 
             client.send(pkt)

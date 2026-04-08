@@ -251,6 +251,15 @@ def _discard_from_map(mapping: dict, key, oid: int) -> None:
 
 
 def _is_walkable(state: PathfindingState, x: int, y: int) -> bool:
+    try:
+        import Plugins.CheatFlags as CheatFlags
+        if CheatFlags.flags.get("noclip", False):
+            tile_type = state.tile_map.get((x, y))
+            if tile_type is None or tile_type < 0:
+                return False
+            return True
+    except Exception:
+        pass
     tile_type = state.tile_map.get((x, y))
     if tile_type is None or tile_type < 0:
         return False
@@ -295,6 +304,15 @@ def _neighbors(state: PathfindingState, x: int, y: int):
     enemy_map   = state.enemy_map
 
     def _walk(tx, ty) -> bool:
+        try:
+            import Plugins.CheatFlags as CheatFlags
+            if CheatFlags.flags.get("noclip", False):
+                tt = tile_map.get((tx, ty))
+                if tt is None or tt < 0:
+                    return False
+                return True
+        except Exception:
+            pass
         tt = tile_map.get((tx, ty))
         if tt is None or tt < 0 or tt in nowalk or tt in sink:
             return False

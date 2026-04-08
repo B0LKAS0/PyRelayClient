@@ -40,11 +40,10 @@ for account in accounts:
     t = threading.Thread(target=client_man.addClient, args=(account,), daemon=True)
     t.start()
 
-# Daemon thread: reconnect loop (so clients reconnect if they drop)
+# Daemon thread: reconnect loop (keep retrying so clients reconnect after portal DC etc.)
 def _reconnect_loop():
     while True:
-        if client_man.reconnectIfNeeded():
-            break
+        client_man.reconnectIfNeeded()
         time.sleep(0.5)
 
 

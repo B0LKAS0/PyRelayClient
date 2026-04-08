@@ -7,15 +7,18 @@ class CreatePacket(Packet):
         self.skinType = 0
         self.isChallenger = False
         self.isSeasonal = False
+        self.isBonus = False
 
     def write(self, writer):
         writer.writeShort(self.classType)
         writer.writeShort(self.skinType)
         writer.writeBool(self.isChallenger)
         writer.writeBool(self.isSeasonal)
+        writer.writeBool(self.isBonus)
 
     def read(self, reader):
         self.classType = reader.readShort()
         self.skinType = reader.readShort()
         self.isChallenger = reader.readBool()
         self.isSeasonal = reader.readBool()
+        self.isBonus = reader.readBool()

@@ -64,8 +64,14 @@ def _blocks_manual(pf_state, tx: int, ty: int) -> bool:
     """
     Return True only when (tx, ty) is a KNOWN blocked tile.
     Unknown tiles (not yet received) return False so movement is never
-    frozen on unloaded map edges.
+    frozen on unloaded map edges. When noclip cheat is on, never block.
     """
+    try:
+        import Plugins.CheatFlags as CheatFlags
+        if CheatFlags.flags.get("noclip", False):
+            return False
+    except Exception:
+        pass
     tile_type = pf_state.tile_map.get((tx, ty))
     if tile_type is None:
         return False  # not yet received — allow movement
